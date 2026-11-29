@@ -116,6 +116,22 @@ about the personal-data localization law before you load real student data.
    Telegram can show the bot and send test messages.
 5. Logs: `Process: bot`, then `Telegram bot is running.` Then follow README → "Telegram bot" from step 4.
 
+## 5a. Website sign-ups (matematikamarkazi.uz form)
+
+1. Generate a token: `python3 -c "import secrets; print(secrets.token_urlsafe(40))"`.
+2. Add to the **`web`** variables:
+
+   ```
+   WEBSITE_LEAD_TOKEN=<the token>
+   WEBSITE_LEAD_BRANCHES=dagbetskiy=<branch name>;pavarot=<branch name>;qorasuv=<branch name>
+   WEBSITE_LEAD_USER_PHONE=<phone of the staff account shown as creator>
+   ```
+
+   Branch names exactly as in Sozlamalar → Filiallar (case doesn't matter).
+3. Put the same token into the website's Vercel project as `WEBSITE_LEAD_TOKEN`.
+4. Check: `railway run python manage.py website_leads_check` (or the `web` service shell).
+   Every line must say `OK`. Details: docs/modules/crm.md, "Website sign-ups".
+
 ## 6. Backups
 
 **Automatic, to your Telegram.** The system sends a full copy of the database (a `.dump`

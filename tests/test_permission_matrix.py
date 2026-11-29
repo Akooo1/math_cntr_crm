@@ -84,6 +84,12 @@ def crm_cases(o) -> dict[str, list[Case]]:
                 {"status": "no_show"},
                 key="trial",
             ),
+            # Public JSON endpoint for the website: a shared token, not a login. Without
+            # WEBSITE_LEAD_TOKEN (as here) it does not exist for anyone.
+            (
+                "crm:website_lead",
+                [Case("/api/veb-sayt/lid/", "post", {**only({}, 404), "anon": 404})],
+            ),
         ]
     )
 

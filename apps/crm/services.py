@@ -8,6 +8,7 @@ import datetime as dt
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -18,7 +19,7 @@ from apps.students.models import Lesson
 
 from . import selectors
 from .events import LeadConverted, LeadCreated, TrialLessonBooked
-from .models import FollowUpTask, Lead, LeadActivity, LeadStage, TrialLesson
+from .models import FollowUpTask, Lead, LeadActivity, LeadSource, LeadStage, TrialLesson
 
 Kind = LeadStage.Kind
 
@@ -98,6 +99,67 @@ def create_lead(*, actor, branch, data: dict, confirm_duplicate=False) -> Lead:
             )
         events.publish(LeadCreated(lead_id=lead.pk, branch_id=branch.pk))
     return lead
+
+
+# --- Public website sign-ups (docs/modules/crm.md, "Website sign-ups") --------------------
+
+# Reference data, like the sources seeded in migration 0002.
+WEBSITE_SOURCE = "Veb-sayt"
+
+
+def _website_note(*, first: bool, grade: int, language: str, comment: str) -> str:
+    languages = {"uz": _("Uzbek"), "ru": _("Russian")}
+    lines = [
+        _("Sign-up from the website.") if first else _("Another sign-up from the website."),
+        _("Grade: %(grade)s") % {"grade": grade},
+    ]
+    if language in languages:
+        lines.append(_("Website language: %(language)s") % {"language": languages[language]})
+    if comment:
+        lines.append(_("Comment: %(comment)s") % {"comment": comment})
+    return "\n".join(lines)
+
+
+def submit_website_lead(
+    *, created_by, branch, full_name: str, phone: str, grade: int, language: str, comment: str
+) -> tuple[Lead, bool]:
+    """A sign-up from the public website. Returns (lead, created).
+
+    Nobody is logged in: the view checks the shared token instead of a permission, and
+    `created_by` is the staff account set in WEBSITE_LEAD_USER_PHONE. If the phone already has
+    an open lead (not converted, not lost) the sign-up becomes a note on it, so a parent who
+    submits twice does not create a duplicate. Otherwise (e.g. a sibling of a student) a new
+    lead starts in the `new` stage.
+    """
+    digits = _digits(phone)
+    with transaction.atomic():
+        open_lead = (
+            Lead.objects.select_for_update()
+            .filter(Q(phone_normalized=digits) | Q(extra_phone=phone), student__isnull=True)
+            .exclude(stage__kind=Kind.LOST)
+            .order_by("-created_at")
+            .first()
+        )
+        if open_lead:
+            note = _website_note(first=False, grade=grade, language=language, comment=comment)
+            _log(open_lead, created_by, LeadActivity.Kind.NOTE, note)
+            return open_lead, False
+        source = LeadSource.objects.get_or_create(name=WEBSITE_SOURCE, defaults={"sort_order": 60})[
+            0
+        ]
+        lead = Lead.objects.create(
+            branch=branch,
+            full_name=full_name.strip(),
+            phone=phone,
+            phone_normalized=digits,
+            source=source,
+            stage=selectors.stage_of_kind(Kind.NEW),
+            notes=_website_note(first=True, grade=grade, language=language, comment=comment),
+            created_by=created_by,
+        )
+        _log(lead, created_by, LeadActivity.Kind.CREATED, to_stage=lead.stage)
+        events.publish(LeadCreated(lead_id=lead.pk, branch_id=branch.pk))
+    return lead, True
 
 
 EDITABLE = ("full_name", "phone", "extra_phone", "source", "course", "manager", "notes")

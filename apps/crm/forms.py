@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.core import dates
+from apps.core import dates, phone
 from apps.core.forms import PhoneField, StyledForm, StyledModelForm, UzDateField, UzTimeField
 from apps.settings.models import Branch, Course
 from apps.students.models import Group
@@ -204,3 +204,24 @@ class ConvertForm(StyledForm):
             "phone": lead.phone,
             "notes": lead.notes,
         }
+
+
+# --- Public website sign-ups (docs/modules/crm.md, "Website sign-ups") --------------------
+
+
+class WebsiteLeadForm(forms.Form):
+    """Validates the JSON the website sends. Not rendered: errors go back as field names."""
+
+    parent_name = forms.CharField(max_length=150, min_length=2)
+    phone = forms.CharField(max_length=20)
+    grade = forms.TypedChoiceField(choices=[(2, "2"), (3, "3"), (4, "4")], coerce=int)
+    branch = forms.CharField(max_length=40)
+    comment = forms.CharField(max_length=1000, required=False)
+    language = forms.ChoiceField(choices=[("uz", "uz"), ("ru", "ru")], required=False)
+    source = forms.CharField(max_length=40, required=False)
+
+    def clean_phone(self):
+        number = phone.normalize_or_none(self.cleaned_data["phone"])
+        if not number:
+            raise ValidationError(_("Enter a phone number in the format +998 90 123 45 67."))
+        return number

@@ -22,4 +22,5 @@ urlpatterns = [
     path("vazifalar/<int:pk>/qayta-ochish/", views.task_reopen, name="task_reopen"),
     path("sinov-darslari/", views.trials, name="trials"),
     path("sinov-darslari/<int:pk>/holat/", views.trial_status, name="trial_status"),
+    path("api/veb-sayt/lid/", views.website_lead, name="website_lead"),
 ]

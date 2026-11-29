@@ -182,3 +182,11 @@ CENTER_NAME_DEFAULT = "Matematika Markazi"
 
 # Telegram bot (phase 8). Empty: the bot is off. Never commit the token.
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+
+# Sign-ups from the public website (docs/modules/crm.md, "Website sign-ups").
+# Empty token: the endpoint is off (404). Never commit the token.
+WEBSITE_LEAD_TOKEN = os.environ.get("WEBSITE_LEAD_TOKEN", "")
+# Website branch id -> CRM branch name, e.g. "dagbetskiy=Dagbetskiy;pavarot=Pavarot".
+WEBSITE_LEAD_BRANCHES = os.environ.get("WEBSITE_LEAD_BRANCHES", "")
+# Phone of the staff account recorded as the creator of website leads.
+WEBSITE_LEAD_USER_PHONE = os.environ.get("WEBSITE_LEAD_USER_PHONE", "")

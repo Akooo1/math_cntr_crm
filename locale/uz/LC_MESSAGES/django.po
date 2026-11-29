@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:30+0500\n"
+"POT-Creation-Date: 2026-11-29 22:54+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -1989,6 +1989,30 @@ msgstr "Menejer lid filialida ishlashi kerak."
 
 msgid "Follow up"
 msgstr "Qayta bog'lanish"
+
+msgid "Uzbek"
+msgstr "O'zbekcha"
+
+msgid "Russian"
+msgstr "Ruscha"
+
+msgid "Sign-up from the website."
+msgstr "Veb-saytdan ariza."
+
+msgid "Another sign-up from the website."
+msgstr "Veb-saytdan yana ariza."
+
+#, python-format
+msgid "Grade: %(grade)s"
+msgstr "Sinf: %(grade)s"
+
+#, python-format
+msgid "Website language: %(language)s"
+msgstr "Sayt tili: %(language)s"
+
+#, python-format
+msgid "Comment: %(comment)s"
+msgstr "Izoh: %(comment)s"
 
 msgid "The lead is already a student; its stage can't change."
 msgstr "Lid allaqachon o'quvchi; bosqichini o'zgartirib bo'lmaydi."
@@ -4820,9 +4844,6 @@ msgstr "Hali yo'q."
 
 msgid "Recent messages"
 msgstr "So'nggi xabarlar"
-
-msgid "Uzbek"
-msgstr "O'zbekcha"
 
 msgid "Log in"
 msgstr "Kirish"
