@@ -1645,7 +1645,8 @@ Owner's decisions (29.11.2026); each is enforced in the service, with tests.
 - Ending a discount early doesn't raise charges already issued.
 
 ### 26.2 A payment for one course
-- `billing_payment.for_group` (nullable FK to the group). A payment for a group pays only that
+- (§27 replaced the column `billing_payment.for_group` with the table `billing_payment_part`.)
+- A payment for a group pays only that
   group's charges, oldest first; what is left stays as credit for that group and pays its next
   charges (owner chose "rest stays for that group"). Empty = oldest charges first across all
   groups (6.4.6, unchanged). Existing payments are all empty, so their allocation is unchanged.
@@ -1669,3 +1670,30 @@ Owner's decisions (29.11.2026); each is enforced in the service, with tests.
 - Tasks the system closes itself (the cause went away, a lead was refused) need no note.
 - Ogohlantirishlar has "Ochiq / Yopildi": closed tasks, newest first, with who closed them,
   when and what they did.
+
+---
+
+## 27. One payment for several courses (owner's request)
+
+Owner's decisions (29.11.2026): the cashier ticks the courses being paid; each ticked course
+gets its amount, either "To'liq" (fills that course's unpaid sum) or a smaller amount typed by
+hand; one payment, one receipt for all of them.
+
+- Table `billing_payment_part` (payment, group nullable, amount > 0; one row per group per
+  payment; append-only trigger). It replaces `billing_payment.for_group` (§26.2): migration
+  0010 copies every payment that named a course into one part with its whole amount, 0011
+  drops the column.
+- A part with a group pays only that group's charges, oldest first, and what is left stays
+  for that group. A part without a group ("Eng eski qarzdan") pays the oldest charges of any
+  group (books, extra charges, opening balances). A payment without parts works as in 6.4.6.
+  The parts add up to the payment (service check); each group at most once; only the
+  student's groups.
+- Allocation: each part is its own money in `allocate()` (same payment id, the part's group);
+  allocations of one payment to one charge are summed. A reversal cancels the whole payment
+  with all its parts. Refunds come from the newest money, as before.
+- "To'lov qabul qilish", a student with 2+ groups: a row per course (tick box, unpaid amount,
+  amount field, "To'liq") plus "Eng eski qarzdan"; the total is added up live and is the
+  payment amount. At least one ticked course with an amount; an amount without its tick
+  doesn't count. One group: one amount, oldest charges first, as before.
+- The receipt and the payment page list "Kurslar bo'yicha": each course and its amount,
+  besides the months it paid. The audit record of the payment lists the parts.

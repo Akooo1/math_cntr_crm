@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 12:24+0500\n"
+"POT-Creation-Date: 2026-11-29 13:30+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -373,25 +373,11 @@ msgstr "Sana"
 msgid "Comment"
 msgstr "Izoh"
 
-msgid "Which course is it for?"
-msgstr "Qaysi kurs uchun?"
-
 msgid "Student's branch"
 msgstr "O'quvchining filiali"
 
-msgid "Choose the course"
-msgstr "Kursni tanlang"
-
-#, python-format
-msgid "%(name)s (unpaid: %(amount)s)"
-msgstr "%(name)s (to'lanmagan: %(amount)s)"
-
-msgid "Oldest debt first (all charges, books too)"
-msgstr "Eng eski qarzdan (barcha hisoblar, kitoblar ham)"
-
-msgid ""
-"The money pays this course's charges; anything extra stays for this course."
-msgstr "Pul shu kursning hisoblarini yopadi; ortgan pul shu kurs uchun qoladi."
+msgid "Tick at least one course and enter its amount."
+msgstr "Kamida bitta kursni belgilang va summasini kiriting."
 
 msgid "Reason"
 msgstr "Sabab"
@@ -694,11 +680,17 @@ msgstr "Kutilmoqda"
 msgid "Received by"
 msgstr "Qabul qilgan"
 
-msgid "For the group"
-msgstr "Qaysi guruh uchun"
-
 msgid "Receipt"
 msgstr "Chek"
+
+msgid "For the course"
+msgstr "Qaysi kurs uchun"
+
+msgid "Payment part"
+msgstr "To'lov qismi (kurs bo'yicha)"
+
+msgid "Payment parts"
+msgstr "To'lov qismlari (kurslar bo'yicha)"
 
 msgid "Closed cash day"
 msgstr "Yopilgan kassa kuni"
@@ -928,8 +920,17 @@ msgstr "%(day)s kassa kuni yopilgan."
 msgid "The cash day is closed."
 msgstr "Kassa kuni yopilgan."
 
+msgid "Each course's amount must be positive."
+msgstr "Har bir kursning summasi musbat bo'lishi kerak."
+
+msgid "A course can't be chosen twice."
+msgstr "Bitta kursni ikki marta tanlab bo'lmaydi."
+
 msgid "The student isn't in this group."
 msgstr "O'quvchi bu guruhda emas."
+
+msgid "The courses' amounts must add up to the payment."
+msgstr "Kurslar summalarining yig'indisi to'lovga teng bo'lishi kerak."
 
 msgid "This payment method can't be used here."
 msgstr "Bu to'lov usulini bu yerda ishlatib bo'lmaydi."
@@ -1234,8 +1235,8 @@ msgstr "Yana to'lov qabul qilish"
 msgid "Student card"
 msgstr "O'quvchi kartasi"
 
-msgid "For the course"
-msgstr "Qaysi kurs uchun"
+msgid "Oldest debt first"
+msgstr "Eng eski qarzdan"
 
 #, python-format
 msgid "Reversed on %(d)s (%(n)s)."
@@ -1252,6 +1253,25 @@ msgstr "Ism yoki telefon"
 
 msgid "Another student"
 msgstr "Boshqa o'quvchi"
+
+msgid "Which course is it for?"
+msgstr "Qaysi kurs uchun?"
+
+msgid "Oldest debt first (all charges, books too)"
+msgstr "Eng eski qarzdan (barcha hisoblar, kitoblar ham)"
+
+msgid "Unpaid"
+msgstr "To'lanmagan"
+
+msgid "Full"
+msgstr "To'liq"
+
+msgid ""
+"Each course's money pays that course's charges; anything extra stays for "
+"that course. One receipt for all."
+msgstr ""
+"Har bir kursning puli shu kursning hisoblarini yopadi; ortgan pul shu kurs "
+"uchun qoladi. Hammasi uchun bitta chek."
 
 msgid ""
 "The money pays the oldest unpaid charges first. Anything extra stays as "
@@ -1331,6 +1351,9 @@ msgstr "Kurslar"
 
 msgid "Tax ID (STIR)"
 msgstr "STIR"
+
+msgid "By course"
+msgstr "Kurslar bo'yicha"
 
 msgid "Paid for"
 msgstr "To'langan hisoblar"
@@ -2387,9 +2410,6 @@ msgstr "Filiallar bo'yicha"
 
 msgid "Charged, collected and debt per branch."
 msgstr "Har bir filial bo'yicha hisoblangan, tushum va qarzdorlik."
-
-msgid "By course"
-msgstr "Kurslar bo'yicha"
 
 msgid "Charged and collected per course."
 msgstr "Har bir kurs bo'yicha hisoblangan va tushum."
@@ -3608,9 +3628,6 @@ msgstr "Bu davrda savdo bo'lmagan."
 
 msgid "Books"
 msgstr "Kitoblar"
-
-msgid "Unpaid"
-msgstr "To'lanmagan"
 
 msgid "No books given yet."
 msgstr "Hali kitob berilmagan."

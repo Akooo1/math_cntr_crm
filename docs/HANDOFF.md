@@ -7,12 +7,12 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
   REAL data). `main` = SPEC §1–§26, released 29.11.2026.
-- The last work branch was `claude/tender-einstein-hnyvxq` (now equal to `main`). New sessions
-  get their own branch name: start it from `main`.
+- Work branch `claude/tender-einstein-hnyvxq`: SPEC §27 (one payment split between several
+  courses, one receipt). Not on `main` yet: waits for the owner's "main" (then the release
+  checklist below).
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
-  `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). On 28.11 the domain itself was
-  not delegated yet (no NS at 8.8.8.8): waiting on ahost.
+  `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
 
 ## Waiting for the owner
 
