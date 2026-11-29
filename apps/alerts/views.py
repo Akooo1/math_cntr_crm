@@ -1,3 +1,5 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -21,8 +23,10 @@ def _safe(target) -> bool:
 def task_list(request):
     slug = request.GET.get("tur", "")
     kind = KINDS.get(slug)
-    everything = selectors.open_tasks(request.user, request.branch_filter)
-    shown = selectors.open_tasks(request.user, request.branch_filter, kind)
+    closed = request.GET.get("holat") == "yopilgan"
+    pick = selectors.closed_tasks if closed else selectors.open_tasks
+    everything = pick(request.user, request.branch_filter)
+    shown = pick(request.user, request.branch_filter, kind)
     counts = selectors.counts(request.user, request.branch_filter)
     page, query = listing.paginate(request, shown)
     return render(
@@ -33,6 +37,7 @@ def task_list(request):
             "query": query,
             "totals": listing.totals(everything, shown if kind else None),
             "slug": slug,
+            "closed": closed,
             "chips": [
                 ("", _("All"), counts["total"]),
                 ("davomat", _("Missed lessons"), counts[Task.Kind.ABSENCE]),
@@ -47,8 +52,12 @@ def task_list(request):
 @require_POST
 def done(request, pk):
     task = selectors.get_task(request.user, pk)
-    services.close(actor=request.user, task=task)
-    undo_message(request, _("Marked as done."), reverse("alerts:reopen", args=[task.pk]))
+    try:
+        services.close(actor=request.user, task=task, note=request.POST.get("note", ""))
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        undo_message(request, _("Marked as done."), reverse("alerts:reopen", args=[task.pk]))
     target = request.POST.get("next")
     return redirect(target if _safe(target) else reverse("alerts:list"))
 

@@ -7,9 +7,10 @@ unique key, so a task is made once; tasks whose cause went away are closed as "r
 import datetime as dt
 from collections import defaultdict
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.billing import selectors as billing_selectors
 from apps.core import dates
@@ -208,16 +209,21 @@ def can_handle(user, task: Task) -> bool:
     return visible_tasks(user).filter(pk=task.pk).exists()
 
 
-def close(*, actor, task: Task) -> Task:
+def close(*, actor, task: Task, note: str) -> Task:
+    """A person closes the task and writes what they did (required)."""
     if not has_perm(actor, "alerts.view") or not can_handle(actor, task):
         raise PermissionDenied
+    note = (note or "").strip()
+    if not note:
+        raise ValidationError(_("Write what was done."))
     with transaction.atomic():
         task = Task.objects.select_for_update().get(pk=task.pk)
         if task.closed_at is None:
             task.closed_at = timezone.now()
             task.closed_by = actor
             task.closed_how = Task.Closed.DONE
-            task.save(update_fields=["closed_at", "closed_by", "closed_how"])
+            task.close_note = note
+            task.save(update_fields=["closed_at", "closed_by", "closed_how", "close_note"])
     return task
 
 
@@ -231,5 +237,6 @@ def reopen(*, actor, task: Task) -> Task:
             task.closed_at = None
             task.closed_by = None
             task.closed_how = ""
-            task.save(update_fields=["closed_at", "closed_by", "closed_how"])
+            task.close_note = ""
+            task.save(update_fields=["closed_at", "closed_by", "closed_how", "close_note"])
     return task

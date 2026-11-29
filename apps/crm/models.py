@@ -226,6 +226,8 @@ class FollowUpTask(models.Model):
     done_by = models.ForeignKey(
         "accounts.User", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    # What the person did (required when closing; owner's request).
+    done_note = models.TextField(_("What was done"), blank=True, default="")
 
     class Meta:
         db_table = "crm_follow_up_task"

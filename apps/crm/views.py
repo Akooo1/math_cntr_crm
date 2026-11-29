@@ -284,7 +284,12 @@ def task_create(request, pk):
 @require_POST
 def task_done(request, pk):
     task = selectors.get_task(request.user, pk)
-    services.complete_task(actor=request.user, task=task)
+    try:
+        services.complete_task(actor=request.user, task=task, note=request.POST.get("note", ""))
+    except ValidationError as exc:
+        _error(request, exc)
+        target = request.POST.get("next")
+        return redirect(target if _safe_path(target) else reverse("crm:tasks"))
     if _is_htmx(request):
         return HttpResponse("")
     undo_message(request, _("Task done."), reverse("crm:task_reopen", args=[task.pk]))

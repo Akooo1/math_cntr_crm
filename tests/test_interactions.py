@@ -40,7 +40,9 @@ class TestTaskUndo:
             actor=manager_a, lead=lead, assigned_to=manager_a, due_at=timezone.now(), title="Q"
         )
         c = login(manager_a)
-        resp = c.post(f"/vazifalar/{task.pk}/bajarildi/", {"next": "/vazifalar/"}, follow=True)
+        resp = c.post(
+            f"/vazifalar/{task.pk}/bajarildi/", {"next": "/vazifalar/", "note": "x"}, follow=True
+        )
         text = page_text(resp)
         assert "Vazifa bajarildi." in text and "Ortga qaytarish" in text
         assert f'action="/vazifalar/{task.pk}/qayta-ochish/"' in resp.content.decode()
@@ -59,12 +61,12 @@ class TestTaskUndo:
         task = crm.create_task(
             actor=manager_a, lead=lead, assigned_to=manager_a, due_at=timezone.now(), title="Q"
         )
-        crm.complete_task(actor=manager_a, task=task)
+        crm.complete_task(actor=manager_a, task=task, note="Called")
         resp = login(manager_a).post(
             f"/vazifalar/{task.pk}/qayta-ochish/", {"next": "//evil.example/"}
         )
         assert resp["Location"] == "/vazifalar/"
-        crm.complete_task(actor=manager_a, task=task)
+        crm.complete_task(actor=manager_a, task=task, note="Called")
         admin_b = UserFactory(role=Role.BRANCH_ADMIN, branches=[branch_b])
         assert login(admin_b).post(f"/vazifalar/{task.pk}/qayta-ochish/").status_code == 404
         assert FollowUpTask.objects.get(pk=task.pk).done_at is not None

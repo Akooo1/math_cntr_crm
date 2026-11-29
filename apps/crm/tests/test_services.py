@@ -138,9 +138,37 @@ class TestTasks:
         )
         lead.refresh_from_db()
         assert lead.next_follow_up_at == early.due_at
-        services.complete_task(actor=manager_a, task=early)
+        services.complete_task(actor=manager_a, task=early, note="Called")
         lead.refresh_from_db()
         assert lead.next_follow_up_at == late.due_at
+
+    def test_done_needs_note_and_goes_to_history(self, manager_a, branch_a, login):
+
+        lead = make_lead(manager_a, branch_a)
+        task = services.create_task(
+            actor=manager_a,
+            lead=lead,
+            assigned_to=manager_a,
+            due_at=timezone.now(),
+            title="Qo'ng'iroq",
+        )
+        with pytest.raises(ValidationError):
+            services.complete_task(actor=manager_a, task=task, note="")
+        c = login(manager_a)
+        c.post(f"/vazifalar/{task.pk}/bajarildi/", {"next": "/vazifalar/"})
+        assert FollowUpTask.objects.get(pk=task.pk).done_at is None
+        c.post(
+            f"/vazifalar/{task.pk}/bajarildi/", {"next": "/vazifalar/", "note": "Sinovga yozdim"}
+        )
+        task.refresh_from_db()
+        assert task.done_at is not None and task.done_note == "Sinovga yozdim"
+        assert LeadActivity.objects.filter(
+            lead=lead, kind=LeadActivity.Kind.TASK, text="Qo'ng'iroq: Sinovga yozdim"
+        ).exists()
+        assert "Sinovga yozdim" in c.get(f"/lidlar/{lead.pk}/").content.decode()
+        services.reopen_task(actor=manager_a, task=task)
+        task.refresh_from_db()
+        assert task.done_at is None and task.done_note == ""
 
     def test_grouping_overdue_today_upcoming(self, manager_a, branch_a):
         lead = make_lead(manager_a, branch_a)

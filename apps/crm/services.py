@@ -221,15 +221,21 @@ def create_task(*, actor, lead: Lead, assigned_to, due_at: dt.datetime, title: s
     return task
 
 
-def complete_task(*, actor, task: FollowUpTask) -> FollowUpTask:
+def complete_task(*, actor, task: FollowUpTask, note: str) -> FollowUpTask:
+    """Close a task with what was done (required); the note also goes into the lead's history."""
     require_perm(actor, "crm.leads.edit")
     ensure_branch_access(actor, task.lead.branch_id)
+    note = (note or "").strip()
+    if not note:
+        raise ValidationError(_("Write what was done."))
     with transaction.atomic():
         task = FollowUpTask.objects.select_for_update().get(pk=task.pk)
         if task.done_at is None:
             task.done_at = timezone.now()
             task.done_by = actor
-            task.save(update_fields=["done_at", "done_by"])
+            task.done_note = note
+            task.save(update_fields=["done_at", "done_by", "done_note"])
+            _log(task.lead, actor, LeadActivity.Kind.TASK, f"{task.title}: {note}")
             _refresh_follow_up(task.lead)
     return task
 
@@ -243,7 +249,8 @@ def reopen_task(*, actor, task: FollowUpTask) -> FollowUpTask:
         if task.done_at is not None:
             task.done_at = None
             task.done_by = None
-            task.save(update_fields=["done_at", "done_by"])
+            task.done_note = ""
+            task.save(update_fields=["done_at", "done_by", "done_note"])
             _refresh_follow_up(task.lead)
     return task
 

@@ -4,13 +4,17 @@
 {% block content %}
   <nav class="chip-row mb-4" aria-label="{% translate 'Filter' %}">
     {% for key, label, n in chips %}
-      <a href="{% url 'alerts:list' %}{% if key %}?tur={{ key }}{% endif %}" class="chip" {% if slug == key %}aria-current="page"{% endif %}>{{ label }}{% if n %} <span class="tabular-nums opacity-80">{{ n }}</span>{% endif %}</a>
+      <a href="{% url 'alerts:list' %}{% if key %}?tur={{ key }}{% endif %}{% if closed %}{% if key %}&amp;{% else %}?{% endif %}holat=yopilgan{% endif %}" class="chip" {% if slug == key %}aria-current="page"{% endif %}>{{ label }}{% if n and not closed %} <span class="tabular-nums opacity-80">{{ n }}</span>{% endif %}</a>
     {% endfor %}
   </nav>
+  <div class="seg mb-4" role="group" aria-label="{% translate 'Status' %}">
+    <a class="seg-item" href="{% url 'alerts:list' %}{% if slug %}?tur={{ slug }}{% endif %}" aria-pressed="{% if closed %}false{% else %}true{% endif %}">{% translate "Open" %}</a>
+    <a class="seg-item" href="{% url 'alerts:list' %}?{% if slug %}tur={{ slug }}&amp;{% endif %}holat=yopilgan" aria-pressed="{% if closed %}true{% else %}false{% endif %}">{% translate "Closed" %}</a>
+  </div>
   {% if page.object_list %}
     <ul class="space-y-2">
       {% for t in page %}
-        <li class="card flex items-start gap-3 p-4">
+        <li class="card p-4" x-data="{ done: false }"><div class="flex items-start gap-3">
           <span class="stat-icon {% if t.kind == 'debt' %}text-rose-700{% elif t.kind == 'lead' %}text-sky-700{% else %}text-amber-700{% endif %}">{% if t.kind == 'absence' %}{% icon "calendar" "w-5 h-5" %}{% elif t.kind == 'debt' %}{% icon "wallet" "w-5 h-5" %}{% else %}{% icon "user-plus" "w-5 h-5" %}{% endif %}</span>
           <div class="min-w-0 flex-1">
             {% if t.kind == 'absence' %}
@@ -27,19 +31,29 @@
               <p class="text-sm text-muted">{% blocktranslate with d=t.due_at|sana_vaqt %}Should have been contacted by {{ d }}{% endblocktranslate %}{% if t.assigned_to %} · {{ t.assigned_to.full_name }}{% endif %}</p>
             {% endif %}
             <p class="mt-1 text-xs text-muted">{% relative_time t.created_at %}{% if not request.branch_filter %} · {{ t.branch.name }}{% endif %}</p>
+            {% if t.closed_at %}
+              <div class="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+                {% if t.closed_how == 'done' %}
+                  <p class="font-medium">{% translate "What was done" %}: <span class="font-normal">{{ t.close_note|default:"—" }}</span></p>
+                  <p class="text-xs text-muted">{{ t.closed_by.full_name }} · {{ t.closed_at|sana_vaqt }}</p>
+                {% else %}
+                  <p>{% translate "Resolved by itself" %} · <span class="text-muted">{{ t.closed_at|sana_vaqt }}</span></p>
+                {% endif %}
+              </div>
+            {% endif %}
           </div>
           <div class="flex shrink-0 gap-2">
             {% if t.kind == 'lead' %}{% if t.lead.phone %}<a href="tel:{{ t.lead.phone }}" class="icon-dot" aria-label="{% translate 'Call' %}" title="{% translate 'Call' %}">{% icon "phone" "w-5 h-5" %}</a>{% endif %}
             {% else %}{% with p=t.student.parent_phone|default:t.student.phone %}{% if p %}<a href="tel:{{ p }}" class="icon-dot" aria-label="{% translate 'Call' %}" title="{% translate 'Call' %}">{% icon "phone" "w-5 h-5" %}</a>{% endif %}{% endwith %}{% endif %}
-            <form method="post" action="{% url 'alerts:done' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-              <button class="icon-dot" aria-label="{% translate 'Done' %}" title="{% translate 'Done' %}">{% icon "check" "w-5 h-5" %}</button>
-            </form>
+            {% if not t.closed_at %}<button type="button" class="icon-dot" aria-label="{% translate 'Done' %}" title="{% translate 'Done' %}" @click="done = !done" :aria-expanded="done">{% icon "check" "w-5 h-5" %}</button>{% endif %}
           </div>
+        </div>
+        {% if not t.closed_at %}{% url 'alerts:done' t.pk as done_url %}{% include "components/done_note_form.html" with action=done_url next=request.get_full_path uid=t.pk %}{% endif %}
         </li>
       {% endfor %}
     </ul>
     {% include "components/pagination.html" %}
   {% else %}
-    <div class="card">{% include "components/empty.html" with icon="check-circle" title=_("No warnings") text=_("Missed lessons, overdue debts and uncontacted leads appear here automatically.") %}</div>
+    <div class="card">{% if closed %}{% include "components/empty.html" with icon="check-circle" title=_("Nothing closed yet") text=_("Tasks closed by people, with what they did, appear here.") %}{% else %}{% include "components/empty.html" with icon="check-circle" title=_("No warnings") text=_("Missed lessons, overdue debts and uncontacted leads appear here automatically.") %}{% endif %}</div>
   {% endif %}
 {% endblock %}

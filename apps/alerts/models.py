@@ -74,6 +74,8 @@ class Task(models.Model):
     closed_how = models.CharField(
         _("How closed"), max_length=10, choices=Closed.choices, blank=True
     )
+    # What the person did (required when a person closes the task; owner's request).
+    close_note = models.TextField(_("What was done"), blank=True, default="")
 
     class Meta:
         db_table = "alerts_task"

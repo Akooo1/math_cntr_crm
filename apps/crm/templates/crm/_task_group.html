@@ -5,16 +5,16 @@
   </h2>
   <ul class="space-y-2">
     {% for t in items %}
-      <li class="card flex items-center gap-3 p-3 {% if title_key == 'overdue' %}border-rose-200 bg-rose-50{% endif %}">
+      <li class="card p-3 {% if title_key == 'overdue' %}border-rose-200 bg-rose-50{% endif %}" x-data="{ done: false }"><div class="flex items-center gap-3">
         <a href="{% url 'crm:lead' t.lead_id %}" class="min-w-0 flex-1">
           <p class="font-medium">{{ t.title }} · {{ t.lead.full_name }}</p>
           <p class="text-sm {% if title_key == 'overdue' %}font-semibold text-rose-700{% else %}text-slate-500{% endif %}">{% relative_time t.due_at %}{% if everyone %} · {{ t.assigned_to.full_name }}{% endif %}</p>
           <p class="text-sm text-slate-500">{{ t.lead.phone|telefon }}</p>
         </a>
         <a href="tel:{{ t.lead.phone }}" class="btn-secondary btn-icon" aria-label="{% translate 'Call' %}">{% icon "phone" "w-4 h-4" %}</a>
-        <form method="post" action="{% url 'crm:task_done' t.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <button class="btn-secondary btn-icon" aria-label="{% translate 'Done' %}">{% icon "check" "w-4 h-4" %}</button>
-        </form>
+        <button type="button" class="btn-secondary btn-icon" aria-label="{% translate 'Done' %}" @click="done = !done" :aria-expanded="done">{% icon "check" "w-4 h-4" %}</button>
+      </div>
+      {% url 'crm:task_done' t.pk as done_url %}{% include "components/done_note_form.html" with action=done_url next=request.get_full_path uid=t.pk %}
       </li>
     {% endfor %}
   </ul>

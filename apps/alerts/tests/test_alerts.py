@@ -89,7 +89,7 @@ class TestDebts:
         task = Task.objects.get(kind=Task.Kind.DEBT)
         assert task.details["days"] == 46 and task.details["overdue"] > 0
         assert selectors.counts(manager_a)["debt"] == 0  # money never reaches managers
-        services.close(actor=admin_a, task=task)
+        services.close(actor=admin_a, task=task, note="Called the parent")
         assert services.run_checks()["debt"] == 0  # same round, already handled
         clock.move_to(dt.datetime(2026, 11, 23, 5, 0, tzinfo=dt.UTC))
         assert services.run_checks()["debt"] == 1  # still unpaid a week later
@@ -167,13 +167,37 @@ class TestScreens:
         text = page_text(c.get("/ogohlantirishlar/"))
         assert "Ketma-ket 2 ta dars qoldirdi" in text and s.full_name in text
         assert "Ogohlantirishlar" in page_text(c.get("/"))  # dashboard tile
+        # Without a note the task stays open and the form says why.
         resp = c.post(
             f"/ogohlantirishlar/{task.pk}/bajarildi/", {"next": "/ogohlantirishlar/"}, follow=True
+        )
+        task.refresh_from_db()
+        assert task.closed_at is None
+        resp = c.post(
+            f"/ogohlantirishlar/{task.pk}/bajarildi/",
+            {"next": "/ogohlantirishlar/", "note": "Onasi bilan gaplashdim: kasal edi"},
+            follow=True,
         )
         assert "Ortga qaytarish" in page_text(resp)
         task.refresh_from_db()
         assert task.closed_how == Task.Closed.DONE
+        assert task.close_note == "Onasi bilan gaplashdim: kasal edi"
+        closed = page_text(c.get("/ogohlantirishlar/?holat=yopilgan"))
+        assert "Onasi bilan gaplashdim: kasal edi" in closed and admin_a.full_name in closed
         c.post(f"/ogohlantirishlar/{task.pk}/qayta-ochish/")
+        task.refresh_from_db()
+        assert task.closed_at is None and task.close_note == ""
+
+    def test_close_needs_a_note(self, lessons, admin_a):
+        from django.core.exceptions import ValidationError
+
+        g, s = lessons
+        mark(admin_a, g, s, D(2026, 11, 11), "absent")
+        mark(admin_a, g, s, D(2026, 11, 13), "absent")
+        services.run_checks()
+        task = Task.objects.get(kind=Task.Kind.ABSENCE)
+        with pytest.raises(ValidationError):
+            services.close(actor=admin_a, task=task, note="   ")
         task.refresh_from_db()
         assert task.closed_at is None
 

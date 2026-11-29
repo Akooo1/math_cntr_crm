@@ -38,6 +38,17 @@ def open_tasks(user, branch_filter=None, kind: str | None = None):
     )
 
 
+def closed_tasks(user, branch_filter=None, kind: str | None = None):
+    """Closed tasks, newest first: what people did (their note) and what resolved by itself."""
+    require_perm(user, "alerts.view")
+    qs = visible_tasks(user, branch_filter).filter(closed_at__isnull=False)
+    if kind:
+        qs = qs.filter(kind=kind)
+    return qs.select_related(
+        "student", "group", "lead", "assigned_to", "branch", "closed_by"
+    ).order_by("-closed_at", "-id")
+
+
 def counts(user, branch_filter=None) -> dict:
     qs = visible_tasks(user, branch_filter).filter(closed_at__isnull=True)
     out = {k: 0 for k in Task.Kind.values}
