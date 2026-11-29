@@ -527,16 +527,6 @@ class Payment(models.Model):
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="reversed_by"
     )
     reason = models.TextField(_("Reason"), blank=True)
-    # A payment for one group (owner's request): it pays only that group's charges and what is
-    # left stays for that group. Empty = oldest charges first (SPEC 6.4.6).
-    for_group = models.ForeignKey(
-        "students.Group",
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name="+",
-        verbose_name=_("For the group"),
-    )
     # A refund of the lessons not taken after leaving this group (SPEC §24).
     for_enrollment = models.ForeignKey(
         "students.Enrollment",
@@ -587,6 +577,43 @@ class Payment(models.Model):
     def signed_amount(self) -> int:
         """Effect on the student's account: + money in, - money out."""
         return self.amount if self.kind == self.Kind.PAYMENT else -self.amount
+
+
+class PaymentPart(models.Model):
+    """How one payment is split between courses (SPEC §26.2, §27). Each part pays only its
+    group's charges and what is left stays for that group; a part without a group pays the
+    oldest charges of any group. A payment without parts pays the oldest charges first (6.4.6).
+    The parts add up to the payment. Append-only (trigger), like the payment itself."""
+
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="parts")
+    group = models.ForeignKey(
+        "students.Group",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("For the course"),
+    )
+    amount = MoneyField(_("Amount"))
+
+    class Meta:
+        db_table = "billing_payment_part"
+        ordering = ["id"]
+        verbose_name = _("Payment part")
+        verbose_name_plural = _("Payment parts")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="payment_part_amount_positive"
+            ),
+            models.UniqueConstraint(
+                fields=["payment", "group"],
+                nulls_distinct=False,
+                name="uniq_payment_part_group",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.payment_id}:{self.group_id}:{self.amount}"
 
 
 class ReceiptCounter(models.Model):

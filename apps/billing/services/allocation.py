@@ -27,20 +27,33 @@ def rebuild_for_student(student_id: int) -> int:
         reversed_ids = set(
             confirmed.filter(kind=Payment.Kind.REVERSAL).values_list("reverses_id", flat=True)
         )
-        payments = [
-            Money(
-                id=p.pk,
-                paid_on=p.paid_on,
-                order=(p.created_at, p.pk),
-                amount=p.amount,
-                group_id=p.for_group_id,
-            )
-            for p in confirmed.filter(kind=Payment.Kind.PAYMENT).exclude(pk__in=reversed_ids)
-        ]
+        live = list(
+            confirmed.filter(kind=Payment.Kind.PAYMENT)
+            .exclude(pk__in=reversed_ids)
+            .prefetch_related("parts")
+        )
+        payments = []
+        for p in live:
+            # A payment split between courses is one Money per part (SPEC §27); without parts
+            # it pays the oldest charges of any group (6.4.6).
+            parts = list(p.parts.all()) or [None]
+            for i, part in enumerate(parts):
+                payments.append(
+                    Money(
+                        id=p.pk,
+                        paid_on=p.paid_on,
+                        order=(p.created_at, p.pk, i),
+                        amount=part.amount if part else p.amount,
+                        group_id=part.group_id if part else None,
+                    )
+                )
         refunded = sum(confirmed.filter(kind=Payment.Kind.REFUND).values_list("amount", flat=True))
         rows, credit = allocate(charges, payments, refunded)
+        merged: dict[tuple[int, int], int] = {}
+        for p, c, a in rows:  # two parts of one payment can pay the same charge
+            merged[(p, c)] = merged.get((p, c), 0) + a
         Allocation.objects.filter(charge__student_id=student_id).delete()
         Allocation.objects.bulk_create(
-            Allocation(payment_id=p, charge_id=c, amount=a) for p, c, a in rows
+            Allocation(payment_id=p, charge_id=c, amount=a) for (p, c), a in merged.items()
         )
     return credit

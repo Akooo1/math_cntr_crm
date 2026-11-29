@@ -528,11 +528,50 @@
   });
   document.addEventListener("htmx:afterSwap", function (e) { enhanceDates(e.detail.target); });
 
+  // ---------------------------------------------------------------------------------
+  // A payment split between courses (SPEC §27): tick a course, type its amount or press
+  // "To'liq" (fills that course's unpaid sum); the total adds up live. The server checks it all.
+  function payRow(row) {
+    var pick = row.querySelector("[data-part-pick]");
+    var body = row.querySelector("[data-part-body]");
+    var input = row.querySelector("[data-part-amount]");
+    var onNow = !!(pick && pick.checked);
+    if (body) body.hidden = !onNow;
+    if (input) input.disabled = !onNow;
+  }
+  function payTotal(box) {
+    var sum = 0;
+    box.querySelectorAll("[data-part-row]").forEach(function (row) {
+      var pick = row.querySelector("[data-part-pick]");
+      var input = row.querySelector("[data-part-amount]");
+      if (pick && pick.checked && input) sum += parseInt(input.value.replace(/[^\d]/g, "") || "0", 10);
+    });
+    var out = box.querySelector("[data-part-total]");
+    if (out) out.textContent = String(sum).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + " " + (box.getAttribute("data-suffix") || "");
+  }
+  on("change", "[data-part-pick]", function (e, pick) {
+    var row = pick.closest("[data-part-row]");
+    payRow(row);
+    if (pick.checked) { var input = row.querySelector("[data-part-amount]"); if (input) input.focus(); }
+    payTotal(pick.closest("[data-pay-parts]"));
+  });
+  on("input", "[data-part-amount]", function (e, input) { payTotal(input.closest("[data-pay-parts]")); });
+  on("click", "[data-part-full]", function (e, btn) {
+    var row = btn.closest("[data-part-row]");
+    var input = row.querySelector("[data-part-amount]");
+    if (input) input.value = String(btn.getAttribute("data-part-full")).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    payTotal(btn.closest("[data-pay-parts]"));
+  });
+
   function init() {
     applyTheme(themeChoice());
     tick();
     document.querySelectorAll("[data-toast]").forEach(armToast);
     enhanceDates(document);
+    document.querySelectorAll("[data-pay-parts]").forEach(function (box) {
+      box.querySelectorAll("[data-part-row]").forEach(payRow);
+      payTotal(box);
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

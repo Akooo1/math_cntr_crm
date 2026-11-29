@@ -22,8 +22,31 @@
       <form method="post" class="card space-y-4 p-5" novalidate>{% csrf_token %}
         <input type="hidden" name="student" value="{{ student.pk }}">
         {% include "components/form_errors.html" %}
-        {% for f in form %}{% field f %}{% endfor %}
-        {% if not form.target %}<p class="text-sm text-slate-500">{% translate "The money pays the oldest unpaid charges first. Anything extra stays as credit." %}</p>{% endif %}
+        {% if form.split %}
+          <fieldset class="space-y-2" data-pay-parts data-suffix="so'm">
+            <legend class="label">{% translate "Which course is it for?" %}</legend>
+            {% for r in form.part_rows %}
+              <div class="rounded-2xl border border-line p-3" data-part-row>
+                <label class="flex min-h-11 cursor-pointer items-center gap-3">
+                  {{ r.pick }}
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-medium">{% if r.group %}{{ r.group.course.name }} · {{ r.group.name }}{% else %}{% translate "Oldest debt first (all charges, books too)" %}{% endif %}</span>
+                    {% if r.group %}<span class="block text-sm {% if r.open %}text-rose-700{% else %}text-muted{% endif %}">{% translate "Unpaid" %}: {{ r.open|som }}</span>{% endif %}
+                  </span>
+                </label>
+                <div class="mt-2 flex items-center gap-2" data-part-body>
+                  <label class="sr-only" for="{{ r.amount.id_for_label }}">{% translate "Amount" %}</label>
+                  {{ r.amount }}
+                  {% if r.open %}<button type="button" class="btn-secondary" data-part-full="{{ r.open }}">{% translate "Full" %}</button>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+            <p class="flex items-baseline justify-between gap-3 pt-1"><span class="font-semibold">{% translate "Total" %}</span><span class="text-lg font-semibold tabular-nums" data-part-total></span></p>
+            <p class="text-sm text-muted">{% translate "Each course's money pays that course's charges; anything extra stays for that course. One receipt for all." %}</p>
+          </fieldset>
+        {% endif %}
+        {% for f in form.plain_fields %}{% field f %}{% endfor %}
+        {% if not form.split %}<p class="text-sm text-slate-500">{% translate "The money pays the oldest unpaid charges first. Anything extra stays as credit." %}</p>{% endif %}
         <div class="form-actions justify-end pt-2">
           <button class="btn-primary">{% icon "check" %}{% translate "Save and print receipt" %}</button>
         </div>

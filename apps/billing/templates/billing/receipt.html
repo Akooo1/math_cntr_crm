@@ -29,11 +29,13 @@
   <div class="row"><span>{% translate "Type" %}</span><span>{{ p.get_kind_display }}</span></div>
   <hr>
   <div class="row"><span>{% translate "Student" %}</span><span>{{ p.student.full_name }}</span></div>
-  {% if p.for_group %}<div class="row"><span>{% translate "For the course" %}</span><span>{{ p.for_group.course.name }} · {{ p.for_group.name }}</span></div>
-  {% elif groups %}<div class="row"><span>{% translate "Groups" %}</span><span>{{ groups|join:", " }}</span></div>{% endif %}
+  {% with parts=p.parts.all %}{% if not parts %}{% if groups %}<div class="row"><span>{% translate "Groups" %}</span><span>{{ groups|join:", " }}</span></div>{% endif %}{% endif %}{% endwith %}
   <hr>
   <div class="row big"><span>{% translate "Amount" %}</span><span>{% if p.kind != 'payment' %}−{% endif %}{{ p.amount|som }}</span></div>
   <div class="row"><span>{% translate "Payment method" %}</span><span>{{ p.method.name }}</span></div>
+  {% with parts=p.parts.all %}{% if parts %}<hr><p class="muted">{% translate "By course" %}:</p>
+    {% for part in parts %}<div class="row"><span>{% if part.group %}{{ part.group.course.name }} · {{ part.group.name }}{% else %}{% translate "Oldest debt first" %}{% endif %}</span><span>{{ part.amount|som }}</span></div>{% endfor %}
+  {% endif %}{% endwith %}
   {% if allocations %}<hr><p class="muted">{% translate "Paid for" %}:</p>
     {% for al in allocations %}<div class="row"><span>{% if al.charge.kind == 'monthly' %}{{ al.charge.period_month|date:"F Y" }}{% elif al.charge.kind == 'installment' %}{% blocktranslate with n=al.charge.part_no %}Part {{ n }}{% endblocktranslate %}{% else %}{{ al.charge.get_kind_display }}{% endif %}</span><span>{{ al.amount|som }}</span></div>{% endfor %}
   {% endif %}

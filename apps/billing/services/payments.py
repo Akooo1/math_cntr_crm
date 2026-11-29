@@ -13,7 +13,14 @@ from apps.settings.models import Branch
 from apps.students.models import Enrollment, Student
 
 from ..events import PaymentRecorded, PaymentReversed, RefundIssued
-from ..models import CashDayClose, Payment, PaymentMethod, ReceiptCounter, StudentBalance
+from ..models import (
+    CashDayClose,
+    Payment,
+    PaymentMethod,
+    PaymentPart,
+    ReceiptCounter,
+    StudentBalance,
+)
 from ..providers import get_provider
 from .allocation import rebuild_for_student
 from .cash import lock_day
@@ -53,6 +60,27 @@ def _insert(**fields) -> Payment:
         raise
 
 
+def _check_parts(student, amount: int, parts: list) -> list:
+    """Validate a split between courses: positive amounts, each course once, only the
+    student's groups, adding up to the payment."""
+    seen = set()
+    for group, part in parts:
+        if part <= 0:
+            raise ValidationError(_("Each course's amount must be positive."))
+        key = group.pk if group else None
+        if key in seen:
+            raise ValidationError(_("A course can't be chosen twice."))
+        seen.add(key)
+        if (
+            group is not None
+            and not Enrollment.objects.filter(student=student, group=group).exists()
+        ):
+            raise ValidationError(_("The student isn't in this group."))
+    if parts and sum(p for _g, p in parts) != amount:
+        raise ValidationError(_("The courses' amounts must add up to the payment."))
+    return parts
+
+
 def record_payment(
     *,
     actor,
@@ -63,20 +91,21 @@ def record_payment(
     comment: str = "",
     branch: Branch | None = None,
     for_group=None,
+    parts: list[tuple[object, int]] | None = None,
 ) -> Payment:
-    """`for_group`: the payment pays only that group's charges, the rest stays for that group
-    (owner's request). None = the oldest charges first, any group (SPEC 6.4.6)."""
+    """`parts`: [(group or None, amount)] adding up to `amount` (SPEC §27). Each part pays only
+    its group's charges and the rest stays for that group; a part without a group pays the
+    oldest charges of any group. `for_group` is a one-part shortcut. Neither = oldest charges
+    first (SPEC 6.4.6)."""
     require_perm(actor, "billing.payment.create")
     branch = branch or student.branch
     ensure_branch_access(actor, branch.pk)
     ensure_branch_access(actor, student.branch_id)
     if amount <= 0:
         raise ValidationError(_("The amount must be positive."))
-    if (
-        for_group is not None
-        and not Enrollment.objects.filter(student=student, group=for_group).exists()
-    ):
-        raise ValidationError(_("The student isn't in this group."))
+    if for_group is not None:
+        parts = [(for_group, amount)]
+    parts = _check_parts(student, amount, parts or [])
     provider = get_provider(method.provider_code)
     if provider.is_system or provider.is_online or not method.is_active:
         raise ValidationError(_("This payment method can't be used here."))
@@ -99,12 +128,26 @@ def record_payment(
             paid_on=paid_on,
             received_by=actor,
             comment=comment.strip(),
-            for_group=for_group,
             receipt_seq=seq,
             receipt_number=number,
         )
+        PaymentPart.objects.bulk_create(
+            PaymentPart(payment=payment, group=group, amount=part) for group, part in parts
+        )
         rebuild_for_student(student.pk)
-        audit.record(actor, "billing.payment.create", payment, after=audit.snapshot(payment))
+        audit.record(
+            actor,
+            "billing.payment.create",
+            payment,
+            after={
+                **audit.snapshot(payment),
+                **(
+                    {"parts": [{"group": g.name if g else "", "amount": a} for g, a in parts]}
+                    if parts
+                    else {}
+                ),
+            },
+        )
         events.publish(
             PaymentRecorded(
                 payment_id=payment.pk, student_id=student.pk, branch_id=branch.pk, amount=amount

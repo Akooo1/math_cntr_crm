@@ -169,8 +169,6 @@ class PaymentForm(StyledForm):
         label=_("Branch"), queryset=Branch.objects.none(), required=False
     )
 
-    target = forms.ChoiceField(label=_("Which course is it for?"), required=True)
-
     ALL = "all"
 
     def __init__(self, *args, methods, branches=None, groups=None, **kwargs):
@@ -181,32 +179,55 @@ class PaymentForm(StyledForm):
             self.fields["branch"].empty_label = _("Student's branch")
         else:
             del self.fields["branch"]
-        # A student in 2+ groups: the cashier must say which course the money is for
-        # (owner's request). With one group the money pays the oldest charges, as before.
-        self.groups = {str(row["group"].pk): row["group"] for row in groups or []}
-        if len(self.groups) < 2:
-            del self.fields["target"]
+        # A student in 2+ groups: the cashier ticks the courses and gives each its amount
+        # ("To'liq" fills that course's unpaid sum); one payment, one receipt (SPEC §27). With
+        # one group the money pays the oldest charges, as before.
+        self.rows = []
+        groups = list(groups or [])
+        if len(groups) < 2:
             return
-        choices = [("", _("Choose the course"))]
+        del self.fields["amount"]
         for row in groups:
             g = row["group"]
-            label = f"{g.course.name} · {g.name}"
-            if row["open"]:
-                label = _("%(name)s (unpaid: %(amount)s)") % {
-                    "name": label,
-                    "amount": money.format_som(row["open"]),
-                }
-            choices.append((str(g.pk), label))
-        choices.append((self.ALL, _("Oldest debt first (all charges, books too)")))
-        self.fields["target"].choices = choices
-        self.fields["target"].help_text = _(
-            "The money pays this course's charges; anything extra stays for this course."
-        )
-        self.order_fields(["target"])  # first, so it isn't missed
+            self.rows.append({"key": str(g.pk), "group": g, "open": row["open"]})
+        self.rows.append({"key": self.ALL, "group": None, "open": 0})
+        for r in self.rows:
+            pick = forms.BooleanField(required=False)
+            pick.widget.attrs.update({"class": "check", "data-part-pick": "1"})
+            part = MoneyField(required=False, min_value=1, label=_("Amount"))
+            part.widget.attrs.update({"class": "input flex-1", "data-part-amount": "1"})
+            self.fields[f"pick_{r['key']}"] = pick
+            self.fields[f"part_{r['key']}"] = part
 
-    def for_group(self):
-        """The chosen group, or None (oldest charges first)."""
-        return self.groups.get(self.cleaned_data.get("target") or "")
+    def plain_fields(self):
+        """The usual fields (method, date, comment, branch) without the course rows."""
+        return [self[n] for n in self.fields if not n.startswith(("pick_", "part_"))]
+
+    @property
+    def split(self) -> bool:
+        return bool(self.rows)
+
+    def part_rows(self):
+        """For the template: each course with its tick box and amount field."""
+        return [
+            {**r, "pick": self[f"pick_{r['key']}"], "amount": self[f"part_{r['key']}"]}
+            for r in self.rows
+        ]
+
+    def clean(self):
+        data = super().clean()
+        if not self.split:
+            return data
+        parts = []
+        for r in self.rows:
+            amount = data.get(f"part_{r['key']}")
+            if data.get(f"pick_{r['key']}") and amount:
+                parts.append((r["group"], amount))
+        if not parts:
+            raise forms.ValidationError(_("Tick at least one course and enter its amount."))
+        data["parts"] = parts
+        data["amount"] = sum(a for _g, a in parts)
+        return data
 
 
 class ReasonForm(StyledForm):

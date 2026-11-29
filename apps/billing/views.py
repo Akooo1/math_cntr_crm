@@ -164,7 +164,7 @@ def payment_create(request):
                 paid_on=d["paid_on"],
                 comment=d["comment"],
                 branch=d.get("branch"),
-                for_group=form.for_group(),
+                parts=d.get("parts"),
             )
         except ValidationError as exc:
             _error(form, exc)
