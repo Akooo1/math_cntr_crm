@@ -2,7 +2,7 @@
 <form method="post" action="{{ action }}" class="mt-3 w-full space-y-2" x-show="done" x-cloak>
   {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
   <label class="label" for="done-note-{{ uid }}">{% translate "What was done?" %}</label>
-  <textarea id="done-note-{{ uid }}" name="note" rows="2" required class="input w-full" placeholder="{% translate 'E.g. called the parent: the child was ill, comes on Monday' %}" x-effect="if (done) $nextTick(() => $el.focus())"></textarea>
+  <textarea id="done-note-{{ uid }}" name="note" rows="2" required class="input w-full" placeholder="{% translate 'E.g. called the parent: the child was ill, comes on Monday' %}"></textarea>
   <div class="flex flex-wrap gap-2">
     <button class="btn-primary">{% icon "check" "w-4 h-4" %}<span>{% translate "Done" %}</span></button>
     <button type="button" class="btn-ghost" @click="done = false">{% translate "Cancel" %}</button>
