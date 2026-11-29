@@ -158,7 +158,9 @@ def changes(entry) -> list[dict]:
         if model is not None:
             try:
                 field = model._meta.get_field(key)
-                if not _is_default_label(field):
+                if field.auto_created and not field.concrete:
+                    field = None  # a reverse relation with the same name as an audit key
+                elif not _is_default_label(field):
                     label = field.verbose_name
             except FieldDoesNotExist:
                 pass
