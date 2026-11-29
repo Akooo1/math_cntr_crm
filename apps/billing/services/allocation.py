@@ -19,6 +19,7 @@ def rebuild_for_student(student_id: int) -> int:
                 due_date=n.due_date,
                 order=(created[n.charge_id], n.charge_id),
                 net=n.net,
+                group_id=n.group_id,
             )
             for n in ChargeNet.objects.filter(student_id=student_id, net__gt=0)
         ]
@@ -27,7 +28,13 @@ def rebuild_for_student(student_id: int) -> int:
             confirmed.filter(kind=Payment.Kind.REVERSAL).values_list("reverses_id", flat=True)
         )
         payments = [
-            Money(id=p.pk, paid_on=p.paid_on, order=(p.created_at, p.pk), amount=p.amount)
+            Money(
+                id=p.pk,
+                paid_on=p.paid_on,
+                order=(p.created_at, p.pk),
+                amount=p.amount,
+                group_id=p.for_group_id,
+            )
             for p in confirmed.filter(kind=Payment.Kind.PAYMENT).exclude(pk__in=reversed_ids)
         ]
         refunded = sum(confirmed.filter(kind=Payment.Kind.REFUND).values_list("amount", flat=True))

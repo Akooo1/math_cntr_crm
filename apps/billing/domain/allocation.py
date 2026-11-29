@@ -13,6 +13,7 @@ class OpenCharge:
     due_date: dt.date
     order: tuple  # (created_at, id) tie-breaker
     net: int
+    group_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,9 @@ class Money:
     paid_on: dt.date
     order: tuple
     amount: int
+    # A payment made for one group (owner's request): it pays only that group's charges, and
+    # what is left stays for that group's next charges. None = oldest charges first, any group.
+    group_id: int | None = None
 
 
 def allocate(
@@ -29,10 +33,12 @@ def allocate(
     """Returns ([(payment_id, charge_id, amount)], credit_left).
 
     `payments` are confirmed, not reversed. `refunded` (money paid back) is taken from the
-    newest payments first, so it never funds a charge.
+    newest payments first, so it never funds a charge. Payments are applied oldest first; each
+    one fills the oldest open charges it may pay (all of them, or only its group's). Without
+    group payments this is the plain FIFO matching of SPEC 6.4.6.
     """
     pool = sorted(payments, key=lambda p: (p.paid_on, p.order))
-    available = [[p.id, p.amount] for p in pool]
+    available = [[p, p.amount] for p in pool]
     left = refunded
     for item in reversed(available):
         take = min(item[1], left)
@@ -40,18 +46,24 @@ def allocate(
         left -= take
         if not left:
             break
-    allocations: list[tuple[int, int, int]] = []
-    queue = [item for item in available if item[1] > 0]
-    qi = 0
-    for charge in sorted(charges, key=lambda c: (c.due_date, c.order)):
-        need = charge.net
-        while need > 0 and qi < len(queue):
-            pid, amt = queue[qi]
-            take = min(amt, need)
-            allocations.append((pid, charge.id, take))
-            need -= take
-            queue[qi][1] -= take
-            if queue[qi][1] == 0:
-                qi += 1
-    credit = sum(item[1] for item in queue[qi:])
-    return allocations, credit
+    ordered = sorted(charges, key=lambda c: (c.due_date, c.order))
+    position = {c.id: i for i, c in enumerate(ordered)}
+    remaining = {c.id: c.net for c in ordered}
+    rows: list[tuple[int, int, int, int, int]] = []  # (charge pos, payment pos, pid, cid, amt)
+    credit = 0
+    for pi, (payment, amount) in enumerate(available):
+        for charge in ordered:
+            if amount == 0:
+                break
+            if payment.group_id is not None and charge.group_id != payment.group_id:
+                continue
+            need = remaining[charge.id]
+            if need <= 0:
+                continue
+            take = min(amount, need)
+            rows.append((position[charge.id], pi, payment.id, charge.id, take))
+            remaining[charge.id] -= take
+            amount -= take
+        credit += amount
+    rows.sort()
+    return [(pid, cid, amt) for _c, _p, pid, cid, amt in rows], credit

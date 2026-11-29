@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Confirm the discount" %}{% endblock %}
+{% block heading %}{% translate "Confirm the discount" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'students:detail' student.pk %}">{{ student.full_name }}</a>{% endblock %}
+{% block content %}
+  <div class="max-w-2xl space-y-4">
+    <p class="text-sm text-muted">{% blocktranslate with d=dtype.name g=enrollment.group.name %}The discount "{{ d }}" also lowers these charges of {{ g }} that are already issued. Money already paid for them becomes credit.{% endblocktranslate %}</p>
+    <div class="card overflow-hidden">
+      <ul class="divide-y divide-line md:hidden">
+        {% for e in effects %}
+          <li class="flex items-center justify-between gap-3 p-4">
+            <div><p class="font-medium">{% if e.charge.kind == 'monthly' %}{{ e.charge.period_month|date:"F Y" }}{% else %}{% blocktranslate with n=e.charge.part_no %}Part {{ n }}{% endblocktranslate %}{% endif %}</p>
+              <p class="text-sm text-muted">{{ e.net|som }} → {{ e.new_net|som }}</p></div>
+            <p class="font-semibold tabular-nums text-emerald-700">{{ e.delta|som }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="table-scroll hidden md:block">
+        <table class="w-full text-sm">
+          <thead class="table-head"><tr><th class="table-cell text-left">{% translate "Charge" %}</th><th class="table-cell text-left">{% translate "Due" %}</th><th class="table-cell text-right">{% translate "Now" %}</th><th class="table-cell text-right">{% translate "After the discount" %}</th><th class="table-cell text-right">{% translate "Difference" %}</th></tr></thead>
+          <tbody>
+            {% for e in effects %}
+              <tr><td class="table-cell">{% if e.charge.kind == 'monthly' %}{{ e.charge.period_month|date:"F Y" }}{% else %}{% blocktranslate with n=e.charge.part_no %}Part {{ n }}{% endblocktranslate %}{% endif %}</td>
+                <td class="table-cell">{{ e.charge.due_date|sana }}</td>
+                <td class="table-cell text-right tabular-nums">{{ e.net|som }}</td>
+                <td class="table-cell text-right tabular-nums">{{ e.new_net|som }}</td>
+                <td class="table-cell text-right tabular-nums text-emerald-700">{{ e.delta|som }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="table-foot"><tr><td class="table-cell font-semibold" colspan="4">{% translate "Total" %}</td><td class="table-cell text-right font-semibold tabular-nums">{{ total|som }}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <form method="post" class="form-actions justify-end">{% csrf_token %}
+      {% for k, v in fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <input type="hidden" name="tasdiq" value="1">
+      <a href="{{ back }}" class="btn-secondary">{% translate "Cancel" %}</a>
+      <button class="btn-primary">{% icon "check" %}<span>{% translate "Confirm" %}</span></button>
+    </form>
+  </div>
+{% endblock %}

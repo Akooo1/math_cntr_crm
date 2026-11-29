@@ -88,6 +88,26 @@ def balance(student_id: int) -> int:
     return row.balance if row else 0
 
 
+def payable_groups(student_id: int) -> list[dict]:
+    """Groups a payment can be made for: the student's open enrollments and any group with
+    unpaid charges. [{group, open}] by group name; `open` = unpaid in that group."""
+    from apps.students.models import Enrollment, Group
+
+    open_by_group = dict(
+        ChargeNet.objects.filter(student_id=student_id, group__isnull=False, net__gt=F("paid"))
+        .values("group_id")
+        .annotate(o=Sum(F("net") - F("paid")))
+        .values_list("group_id", "o")
+    )
+    ids = set(open_by_group) | set(
+        Enrollment.objects.filter(student_id=student_id, status__in=Enrollment.OPEN).values_list(
+            "group_id", flat=True
+        )
+    )
+    groups = Group.objects.filter(pk__in=ids).select_related("course").order_by("name", "id")
+    return [{"group": g, "open": open_by_group.get(g.pk, 0)} for g in groups]
+
+
 def overdue_cutoff() -> dt.date:
     """A charge is overdue when its due date is before this day (grace days applied)."""
     return dates.today() - dt.timedelta(days=get_setting("billing.grace_days"))

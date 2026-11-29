@@ -23,7 +23,7 @@
         <input type="hidden" name="student" value="{{ student.pk }}">
         {% include "components/form_errors.html" %}
         {% for f in form %}{% field f %}{% endfor %}
-        <p class="text-sm text-slate-500">{% translate "The money pays the oldest unpaid charges first. Anything extra stays as credit." %}</p>
+        {% if not form.target %}<p class="text-sm text-slate-500">{% translate "The money pays the oldest unpaid charges first. Anything extra stays as credit." %}</p>{% endif %}
         <div class="form-actions justify-end pt-2">
           <button class="btn-primary">{% icon "check" %}{% translate "Save and print receipt" %}</button>
         </div>

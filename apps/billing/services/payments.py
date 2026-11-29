@@ -10,7 +10,7 @@ from apps.core import audit, dates, events
 from apps.core.permissions import ensure_branch_access, require_perm
 from apps.core.system_settings import get_setting
 from apps.settings.models import Branch
-from apps.students.models import Student
+from apps.students.models import Enrollment, Student
 
 from ..events import PaymentRecorded, PaymentReversed, RefundIssued
 from ..models import CashDayClose, Payment, PaymentMethod, ReceiptCounter, StudentBalance
@@ -62,13 +62,21 @@ def record_payment(
     paid_on: dt.date,
     comment: str = "",
     branch: Branch | None = None,
+    for_group=None,
 ) -> Payment:
+    """`for_group`: the payment pays only that group's charges, the rest stays for that group
+    (owner's request). None = the oldest charges first, any group (SPEC 6.4.6)."""
     require_perm(actor, "billing.payment.create")
     branch = branch or student.branch
     ensure_branch_access(actor, branch.pk)
     ensure_branch_access(actor, student.branch_id)
     if amount <= 0:
         raise ValidationError(_("The amount must be positive."))
+    if (
+        for_group is not None
+        and not Enrollment.objects.filter(student=student, group=for_group).exists()
+    ):
+        raise ValidationError(_("The student isn't in this group."))
     provider = get_provider(method.provider_code)
     if provider.is_system or provider.is_online or not method.is_active:
         raise ValidationError(_("This payment method can't be used here."))
@@ -91,6 +99,7 @@ def record_payment(
             paid_on=paid_on,
             received_by=actor,
             comment=comment.strip(),
+            for_group=for_group,
             receipt_seq=seq,
             receipt_number=number,
         )

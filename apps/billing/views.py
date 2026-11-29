@@ -150,6 +150,7 @@ def payment_create(request):
         request.POST or None,
         methods=selectors.payment_methods_for_entry(),
         branches=_branches_for(request.user),
+        groups=selectors.payable_groups(student.pk) if student else None,
         initial={"paid_on": dates.today()},
     )
     if request.method == "POST" and student and form.is_valid():
@@ -163,6 +164,7 @@ def payment_create(request):
                 paid_on=d["paid_on"],
                 comment=d["comment"],
                 branch=d.get("branch"),
+                for_group=form.for_group(),
             )
         except ValidationError as exc:
             _error(form, exc)
@@ -361,13 +363,43 @@ def discount_assign(request, pk):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
+            value = form.custom_value() if "value_text" in form.fields else None
+            dtype = d["discount_type"]
+            # Charges already issued from the start date go down too (owner's request); the
+            # person sees them first and confirms.
+            effects = services.discounts.effect_on_issued(
+                enrollment=d["enrollment"],
+                kind=dtype.kind,
+                value=value or dtype.value,
+                valid_from=d["valid_from"],
+                valid_to=d["valid_to"],
+            )
+            if effects and request.POST.get("tasdiq") != "1":
+                return render(
+                    request,
+                    "billing/discount_confirm.html",
+                    {
+                        "student": student,
+                        "dtype": dtype,
+                        "enrollment": d["enrollment"],
+                        "effects": effects,
+                        "total": sum(e.delta for e in effects),
+                        "fields": [
+                            (k, v)
+                            for k, values in request.POST.lists()
+                            if k not in ("csrfmiddlewaretoken", "tasdiq")
+                            for v in values
+                        ],
+                        "back": reverse("students:detail", args=[student.pk]),
+                    },
+                )
             services.discounts.assign(
                 actor=request.user,
                 enrollment=d["enrollment"],
-                discount_type=d["discount_type"],
+                discount_type=dtype,
                 valid_from=d["valid_from"],
                 valid_to=d["valid_to"],
-                value=form.custom_value() if "value_text" in form.fields else None,
+                value=value,
                 reason=d["reason"],
             )
         except (ValidationError, PermissionDenied) as exc:
@@ -375,9 +407,14 @@ def discount_assign(request, pk):
                 form, exc if isinstance(exc, ValidationError) else ValidationError(_("No access"))
             )
         else:
-            messages.success(
-                request, _("Discount added. It applies to charges issued from now on.")
-            )
+            if effects:
+                messages.success(
+                    request,
+                    _("Discount added. Charges already issued were lowered: %(n)d.")
+                    % {"n": len(effects)},
+                )
+            else:
+                messages.success(request, _("Discount added."))
             return _to_profile(student)
     return render(
         request,
@@ -387,8 +424,8 @@ def discount_assign(request, pk):
             "title": _("Add a discount: %(name)s") % {"name": student.full_name},
             "back": reverse("students:detail", args=[student.pk]),
             "hint": _(
-                "Charges already issued don't change. "
-                "To change one, ask the director for a correction."
+                "The discount also lowers this group's charges already issued from its start "
+                "date. You will see them before saving. Money already paid becomes credit."
             ),
         },
     )

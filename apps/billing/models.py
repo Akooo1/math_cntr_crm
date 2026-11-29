@@ -454,6 +454,8 @@ class ChargeAdjustment(models.Model):
         PLAN_EDIT = "plan_edit", _("Installment plan changed")
         CANCELLATION = "cancellation", _("Cancelled")
         CORRECTION = "correction", _("Correction")
+        # A discount added after the charge was issued (owner's request).
+        DISCOUNT = "discount", _("Discount")
 
     charge = models.ForeignKey(Charge, on_delete=models.PROTECT, related_name="adjustments")
     amount = models.BigIntegerField(_("Amount"))  # signed
@@ -525,6 +527,16 @@ class Payment(models.Model):
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="reversed_by"
     )
     reason = models.TextField(_("Reason"), blank=True)
+    # A payment for one group (owner's request): it pays only that group's charges and what is
+    # left stays for that group. Empty = oldest charges first (SPEC 6.4.6).
+    for_group = models.ForeignKey(
+        "students.Group",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("For the group"),
+    )
     # A refund of the lessons not taken after leaving this group (SPEC §24).
     for_enrollment = models.ForeignKey(
         "students.Enrollment",

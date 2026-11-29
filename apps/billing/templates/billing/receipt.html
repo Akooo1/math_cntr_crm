@@ -29,7 +29,8 @@
   <div class="row"><span>{% translate "Type" %}</span><span>{{ p.get_kind_display }}</span></div>
   <hr>
   <div class="row"><span>{% translate "Student" %}</span><span>{{ p.student.full_name }}</span></div>
-  {% if groups %}<div class="row"><span>{% translate "Groups" %}</span><span>{{ groups|join:", " }}</span></div>{% endif %}
+  {% if p.for_group %}<div class="row"><span>{% translate "For the course" %}</span><span>{{ p.for_group.course.name }} · {{ p.for_group.name }}</span></div>
+  {% elif groups %}<div class="row"><span>{% translate "Groups" %}</span><span>{{ groups|join:", " }}</span></div>{% endif %}
   <hr>
   <div class="row big"><span>{% translate "Amount" %}</span><span>{% if p.kind != 'payment' %}−{% endif %}{{ p.amount|som }}</span></div>
   <div class="row"><span>{% translate "Payment method" %}</span><span>{{ p.method.name }}</span></div>

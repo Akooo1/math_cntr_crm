@@ -169,7 +169,11 @@ class PaymentForm(StyledForm):
         label=_("Branch"), queryset=Branch.objects.none(), required=False
     )
 
-    def __init__(self, *args, methods, branches=None, **kwargs):
+    target = forms.ChoiceField(label=_("Which course is it for?"), required=True)
+
+    ALL = "all"
+
+    def __init__(self, *args, methods, branches=None, groups=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["method"].queryset = methods
         if branches is not None and branches.count() > 1:
@@ -177,6 +181,31 @@ class PaymentForm(StyledForm):
             self.fields["branch"].empty_label = _("Student's branch")
         else:
             del self.fields["branch"]
+        # A student in 2+ groups: the cashier must say which course the money is for
+        # (owner's request). With one group the money pays the oldest charges, as before.
+        self.groups = {str(row["group"].pk): row["group"] for row in groups or []}
+        if len(self.groups) < 2:
+            del self.fields["target"]
+            return
+        choices = [("", _("Choose the course"))]
+        for row in groups:
+            g = row["group"]
+            label = f"{g.course.name} · {g.name}"
+            if row["open"]:
+                label = _("%(name)s (unpaid: %(amount)s)") % {
+                    "name": label,
+                    "amount": money.format_som(row["open"]),
+                }
+            choices.append((str(g.pk), label))
+        choices.append((self.ALL, _("Oldest debt first (all charges, books too)")))
+        self.fields["target"].choices = choices
+        self.fields["target"].help_text = _(
+            "The money pays this course's charges; anything extra stays for this course."
+        )
+
+    def for_group(self):
+        """The chosen group, or None (oldest charges first)."""
+        return self.groups.get(self.cleaned_data.get("target") or "")
 
 
 class ReasonForm(StyledForm):
