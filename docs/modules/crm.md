@@ -31,3 +31,8 @@ can send "trial lesson tomorrow" reminders from `crm.trial_lesson_booked`.
 ## URLs
 `/lidlar/` board (phone: stage chips + list), `/lidlar/yangi/`, `/lidlar/<id>/` card,
 `/vazifalar/` my tasks, `/sinov-darslari/` trial lessons. All are in the permission matrix.
+
+
+## Closing a task with a note (SPEC §26.3)
+
+`crm_follow_up_task.done_note`: required on "Bajarildi"; also written to the lead history (activity `task`). Undo clears it. Tasks closed by refusing a lead need no note.

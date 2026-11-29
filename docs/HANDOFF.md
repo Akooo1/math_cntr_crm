@@ -3,12 +3,17 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (28.11.2026)
+## State (29.11.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
   REAL data). `main` = SPEC §1–§25, released 28.11.2026.
-- The last work branch was `claude/sweet-keller-1by08z` (now equal to `main`). New sessions
-  get their own branch name: start it from `main`.
+- Work branch `claude/tender-einstein-hnyvxq`: SPEC §26 (discounts lower charges already
+  issued, a payment for one course, closing tasks with a note). Not on `main` yet: waits for
+  the owner's check and "main" (then the release checklist below).
+- Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
+  `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
+  `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). On 28.11 the domain itself was
+  not delegated yet (no NS at 8.8.8.8): waiting on ahost.
 
 ## Waiting for the owner
 

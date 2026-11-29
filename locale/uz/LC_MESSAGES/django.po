@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 13:05+0500\n"
+"POT-Creation-Date: 2026-11-29 12:24+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -144,6 +144,9 @@ msgstr "Yopgan"
 msgid "How closed"
 msgstr "Qanday yopildi"
 
+msgid "What was done"
+msgstr "Nima qilindi"
+
 msgid "Warning"
 msgstr "Ogohlantirish"
 
@@ -210,8 +213,20 @@ msgstr "Ha"
 msgid "No"
 msgstr "Yo'q"
 
+msgid "Write what was done."
+msgstr "Nima qilinganini yozing."
+
 msgid "Filter"
 msgstr "Saralash"
+
+msgid "Status"
+msgstr "Holat"
+
+msgid "Open"
+msgstr "Ochiq"
+
+msgid "Closed"
+msgstr "Yopildi"
 
 #, python-format
 msgid "Missed %(n)s lesson in a row"
@@ -240,6 +255,12 @@ msgstr "%(d)s gacha bog'lanish kerak edi"
 
 msgid "Call"
 msgstr "Qo'ng'iroq"
+
+msgid "Nothing closed yet"
+msgstr "Hali yopilgan vazifa yo'q"
+
+msgid "Tasks closed by people, with what they did, appear here."
+msgstr "Xodimlar yopgan vazifalar va ular nima qilgani shu yerda ko'rinadi."
 
 msgid "No warnings"
 msgstr "Ogohlantirishlar yo'q"
@@ -352,8 +373,25 @@ msgstr "Sana"
 msgid "Comment"
 msgstr "Izoh"
 
+msgid "Which course is it for?"
+msgstr "Qaysi kurs uchun?"
+
 msgid "Student's branch"
 msgstr "O'quvchining filiali"
+
+msgid "Choose the course"
+msgstr "Kursni tanlang"
+
+#, python-format
+msgid "%(name)s (unpaid: %(amount)s)"
+msgstr "%(name)s (to'lanmagan: %(amount)s)"
+
+msgid "Oldest debt first (all charges, books too)"
+msgstr "Eng eski qarzdan (barcha hisoblar, kitoblar ham)"
+
+msgid ""
+"The money pays this course's charges; anything extra stays for this course."
+msgstr "Pul shu kursning hisoblarini yopadi; ortgan pul shu kurs uchun qoladi."
 
 msgid "Reason"
 msgstr "Sabab"
@@ -653,11 +691,11 @@ msgstr "Tasdiqlangan"
 msgid "Pending"
 msgstr "Kutilmoqda"
 
-msgid "Status"
-msgstr "Holat"
-
 msgid "Received by"
 msgstr "Qabul qilgan"
+
+msgid "For the group"
+msgstr "Qaysi guruh uchun"
 
 msgid "Receipt"
 msgstr "Chek"
@@ -863,6 +901,10 @@ msgstr "Bu chegirmaning qiymati o'zgarmas."
 msgid "The end date must be after the start date."
 msgstr "Tugash sanasi boshlanish sanasidan keyin bo'lishi kerak."
 
+#, python-format
+msgid "Discount: %(name)s"
+msgstr "Chegirma: %(name)s"
+
 msgid "Unknown part."
 msgstr "Noma'lum qism."
 
@@ -885,6 +927,9 @@ msgstr "%(day)s kassa kuni yopilgan."
 
 msgid "The cash day is closed."
 msgstr "Kassa kuni yopilgan."
+
+msgid "The student isn't in this group."
+msgstr "O'quvchi bu guruhda emas."
 
 msgid "This payment method can't be used here."
 msgstr "Bu to'lov usulini bu yerda ishlatib bo'lmaydi."
@@ -992,12 +1037,6 @@ msgstr "Hech narsa topilmadi."
 msgid "Cash report"
 msgstr "Kassa hisoboti"
 
-msgid "Closed"
-msgstr "Yopildi"
-
-msgid "Open"
-msgstr "Ochiq"
-
 msgid "Export to Excel"
 msgstr "Excel'ga yuklash"
 
@@ -1091,6 +1130,32 @@ msgstr "Kechikish (kun)"
 msgid "Last payment"
 msgstr "Oxirgi to'lov"
 
+msgid "Confirm the discount"
+msgstr "Chegirmani tasdiqlash"
+
+#, python-format
+msgid ""
+"The discount \"%(d)s\" also lowers these charges of %(g)s that are already "
+"issued. Money already paid for them becomes credit."
+msgstr ""
+"«%(d)s» chegirmasi %(g)s guruhining allaqachon hisoblangan quyidagi "
+"to'lovlarini ham kamaytiradi. Ular uchun to'langan pul avansga o'tadi."
+
+msgid "Now"
+msgstr "Hozir"
+
+msgid "After the discount"
+msgstr "Chegirmadan keyin"
+
+msgid "Difference"
+msgstr "Farq"
+
+msgid "Cancel"
+msgstr "Bekor qilish"
+
+msgid "Confirm"
+msgstr "Tasdiqlash"
+
 msgid "Example"
 msgstr "Namuna"
 
@@ -1168,6 +1233,9 @@ msgstr "Yana to'lov qabul qilish"
 
 msgid "Student card"
 msgstr "O'quvchi kartasi"
+
+msgid "For the course"
+msgstr "Qaysi kurs uchun"
 
 #, python-format
 msgid "Reversed on %(d)s (%(n)s)."
@@ -1276,9 +1344,6 @@ msgstr "Chop etish"
 msgid "Back"
 msgstr "Orqaga"
 
-msgid "Cancel"
-msgstr "Bekor qilish"
-
 #, python-format
 msgid "%(n)s debtor"
 msgid_plural "%(n)s debtors"
@@ -1330,19 +1395,24 @@ msgstr ""
 msgid "No access"
 msgstr "Ruxsat yo'q"
 
-msgid "Discount added. It applies to charges issued from now on."
-msgstr "Chegirma qo'shildi. U bundan keyingi hisoblarga qo'llanadi."
+#, python-format
+msgid "Discount added. Charges already issued were lowered: %(n)d."
+msgstr "Chegirma qo'shildi. Hisoblangan to'lovlar kamaytirildi: %(n)d ta."
+
+msgid "Discount added."
+msgstr "Chegirma qo'shildi."
 
 #, python-format
 msgid "Add a discount: %(name)s"
 msgstr "Chegirma qo'shish: %(name)s"
 
 msgid ""
-"Charges already issued don't change. To change one, ask the director for a "
-"correction."
+"The discount also lowers this group's charges already issued from its start "
+"date. You will see them before saving. Money already paid becomes credit."
 msgstr ""
-"Avval hisoblanganlar o'zgarmaydi. Ularni o'zgartirish uchun direktordan "
-"tuzatish so'rang."
+"Chegirma shu guruhning boshlanish sanasidan beri hisoblangan to'lovlarini "
+"ham kamaytiradi. Saqlashdan oldin ularni ko'rasiz. To'langan pul avansga "
+"o'tadi."
 
 msgid "Saved."
 msgstr "Saqlandi."
@@ -2263,9 +2333,6 @@ msgstr "Hisoblangan"
 
 msgid "Collected"
 msgstr "Tushum"
-
-msgid "Difference"
-msgstr "Farq"
 
 msgid ""
 "Charged = charges due in the month, after discounts and corrections. "
@@ -4103,9 +4170,6 @@ msgstr "%(total)s ta guruhdan %(n)s-si: %(name)s"
 msgid "Recalculate"
 msgstr "Qayta hisoblash"
 
-msgid "Confirm"
-msgstr "Tasdiqlash"
-
 msgid "Continue"
 msgstr "Davom etish"
 
@@ -4794,6 +4858,13 @@ msgstr "Yana"
 #, python-format
 msgid "%(shown)s of %(total)s"
 msgstr "%(total)s tadan %(shown)s ta"
+
+msgid "What was done?"
+msgstr "Nima qilindi?"
+
+msgid "E.g. called the parent: the child was ill, comes on Monday"
+msgstr ""
+"Masalan: ota-onaga qo'ng'iroq qildim, bola kasal edi, dushanba kuni keladi"
 
 msgid "Clear filters"
 msgstr "Filtrlarni tozalash"

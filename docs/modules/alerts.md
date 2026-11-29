@@ -33,3 +33,8 @@ warnings to the manager's staff chat after commit (message kind `alert`).
 
 `apps.alerts` sits between billing/crm and reports/salaries/telegram/store
 (`.importlinter`); its `domain` package is pure.
+
+
+## Closing with a note (SPEC §26.3)
+
+`alerts_task.close_note`: a person closing a task writes what they did (required); undo clears it. "Ochiq / Yopildi" on the list shows closed tasks with the note.

@@ -394,7 +394,7 @@ Rules marked **[Q-n]** depend on an answer in section 9. The text states my reco
 - **Installment courses:**
   - A percent discount applies to each part.
   - A fixed discount is a reduction of the **course total**, spread across the parts the same way as the price split.
-- **Effect on existing charges:** assigning or ending a discount affects only charges created afterwards. For an already-issued charge, use an adjustment with a reason.
+- **Effect on existing charges:** a new discount also lowers the charges already issued from its start date, after a confirmation step (owner's request, §26.1; before: only charges created afterwards). Ending a discount affects only charges created afterwards.
 
 **6.4.5 Payments.**
 - **Fields:** student, amount (> 0), method, date (`paid_on`, default today), branch (the user's branch; Direktor picks), received by (the logged-in user), optional comment.
@@ -407,6 +407,7 @@ Rules marked **[Q-n]** depend on an answer in section 9. The text states my reco
 - Allocation is recomputed from scratch for the student on every ledger change, so it is deterministic and never drifts. This also means a new charge automatically consumes existing credit.
 - **Not-yet-due installment parts *are* included [Q-7].** Money paid in advance pays the next parts, not "credit".
 - Overpayment beyond all issued charges shows as credit (positive balance).
+- A payment can be made for one group (§26.2): it pays only that group's charges and what is left stays for that group.
 
 **6.4.7 Debt.**
 - A charge is **overdue** when its open amount is > 0 and `due_date < today`.
@@ -1618,3 +1619,53 @@ missed lesson is still paid.
   store's closed-day rules (`store_sale_closed_day`, `store_reversal_closed_day`) now ignore
   reopened days (§24), like the payment rule.
 
+
+---
+
+## 26. Discounts on issued charges, payments for a course, closing tasks with a note (owner's request)
+
+Owner's decisions (29.11.2026); each is enforced in the service, with tests.
+
+### 26.1 A discount also lowers charges already issued
+- Before: a discount added after enrollment only reached charges created later (6.4.4), and
+  never an installment course (its parts are all issued at enrollment). Owners read this as
+  "the discount doesn't work".
+- Now `billing.services.discounts.assign` also lowers the enrollment's charges already issued
+  that the discount covers: a monthly charge whose month overlaps [from, to]; an installment
+  part due from the first day of the start month up to `to`. Earlier months are not touched.
+- Amount per charge: the new discount's line computed on the charge's list amount together
+  with the discount lines it already has (percents first, then fixed, as 6.4.4), never more
+  than the charge's current net. A fixed discount on an installment course is spread over the
+  covered parts like the price split (`domain.discounts.spread`).
+- Each change is a new adjustment of kind `discount` (`billing_charge_adjustment.kind`, new
+  value), reason "Chegirma: <name>", suggested = amount. Money already paid for those charges
+  becomes credit (avans) through the normal allocation rebuild.
+- The person sees the charges, old and new amounts on a confirmation step before saving
+  (`effect_on_issued`). Charges created afterwards get the discount as before (discount lines).
+- Ending a discount early doesn't raise charges already issued.
+
+### 26.2 A payment for one course
+- `billing_payment.for_group` (nullable FK to the group). A payment for a group pays only that
+  group's charges, oldest first; what is left stays as credit for that group and pays its next
+  charges (owner chose "rest stays for that group"). Empty = oldest charges first across all
+  groups (6.4.6, unchanged). Existing payments are all empty, so their allocation is unchanged.
+- Allocation (`billing.domain.allocation.allocate`): payments are applied oldest first; each
+  fills the oldest open charges it may pay. With no group payments this is exactly the FIFO of
+  6.4.6. Teacher shares follow the allocation, so the chosen group's teacher gets the share.
+- A student can now have overdue debt in one group and credit kept for another; the balance
+  (one number) can then look better than the debt. Debts, Qarzdorlar and statuses use the
+  allocation, so they stay correct.
+- "To'lov qabul qilish": a student with 2+ groups (open enrollments or unpaid charges) must
+  pick one: each group (with its unpaid amount) or "Eng eski qarzdan" (all charges, also
+  books, extra charges and opening balances, which belong to no group). One group: no choice,
+  the money pays the oldest charges as before. The receipt and the payment page show the course.
+- The group must be one the student is or was in (service check).
+
+### 26.3 Closing a task needs a note
+- `alerts_task.close_note` and `crm_follow_up_task.done_note` (text). "Bajarildi" on a warning
+  (Ogohlantirishlar) or a lead task (Mening vazifalarim, lead card) opens a field "Nima
+  qilindi?"; closing without it is refused. A lead task's note is also written to the lead's
+  history. Undo (reopen) clears the note.
+- Tasks the system closes itself (the cause went away, a lead was refused) need no note.
+- Ogohlantirishlar has "Ochiq / Yopildi": closed tasks, newest first, with who closed them,
+  when and what they did.

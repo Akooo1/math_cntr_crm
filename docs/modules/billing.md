@@ -16,7 +16,8 @@ Derived: `billing_allocation` (FIFO cache), views `billing_charge_net`, `billing
 | Proration by lessons | `domain/proration.py`, `services/monthly.py` |
 | Discount lines (percents, then fixed; never below 0) | `domain/discounts.py` |
 | Installment split and due dates | `domain/installments.py`, `services/installments.py` |
-| FIFO allocation, refund from newest money | `domain/allocation.py`, `services/allocation.py` |
+| FIFO allocation, refund from newest money; a payment for one group (`billing_payment.for_group`, SPEC §26.2) pays only that group | `domain/allocation.py`, `services/allocation.py` |
+| A new discount lowers charges already issued (adjustment kind `discount`, SPEC §26.1) | `services/discounts.py` (`effect_on_issued`) |
 | Enroll / move / freeze / unfreeze / leave money | `enrollment.py` (students extension) |
 | Payments, receipts, reversal, refund | `services/payments.py` |
 | Daily cash close | `services/cash.py` + DB trigger |
