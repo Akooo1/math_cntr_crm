@@ -202,6 +202,7 @@ class PaymentForm(StyledForm):
         self.fields["target"].help_text = _(
             "The money pays this course's charges; anything extra stays for this course."
         )
+        self.order_fields(["target"])  # first, so it isn't missed
 
     def for_group(self):
         """The chosen group, or None (oldest charges first)."""
