@@ -128,7 +128,8 @@ about the personal-data localization law before you load real student data.
    ```
 
    Branch names exactly as in Sozlamalar → Filiallar (case doesn't matter).
-3. Put the same token into the website's Vercel project as `WEBSITE_LEAD_TOKEN`.
+3. On the website's Railway service (`website`, same project) set
+   `WEBSITE_LEAD_TOKEN=${{web.WEBSITE_LEAD_TOKEN}}`, so both services read the one token.
 4. Check: `railway run python manage.py website_leads_check` (or the `web` service shell).
    Every line must say `OK`. Details: docs/modules/crm.md, "Website sign-ups".
 

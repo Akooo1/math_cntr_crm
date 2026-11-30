@@ -40,7 +40,7 @@ can send "trial lesson tomorrow" reminders from `crm.trial_lesson_booked`.
 ## Website sign-ups (`POST /api/veb-sayt/lid/`)
 
 The public site (matematikamarkazi.uz, repo `Akooo1/matmarkaz_website`) sends its sign-up form
-here, through a Vercel function that holds the token. No login: a shared token replaces it.
+here, through its own Railway service (`website`, `server.cjs`), which holds the token. No login: a shared token replaces it.
 
 - Request: `Authorization: Bearer <WEBSITE_LEAD_TOKEN>`, JSON body
   `{parent_name, phone, grade (2|3|4), branch, comment, language ("uz"|"ru"), source}`.
@@ -55,7 +55,7 @@ here, through a Vercel function that holds the token. No login: a shared token r
   `400` invalid JSON or fields (`fields` lists them), `401` wrong token, `404` token not set
   (endpoint off), `413` body over 8 KB, `503` branch or creator not configured (logged).
 - Settings (environment, `web` service): `WEBSITE_LEAD_TOKEN` (long random string, the same
-  value as on Vercel), `WEBSITE_LEAD_BRANCHES` (`dagbetskiy=<CRM branch name>;pavarot=…;
+  value the `website` service reads as `${{web.WEBSITE_LEAD_TOKEN}}`), `WEBSITE_LEAD_BRANCHES` (`dagbetskiy=<CRM branch name>;pavarot=…;
   qorasuv=…`, names as in Sozlamalar → Filiallar, case ignored), `WEBSITE_LEAD_USER_PHONE`
   (the active staff account shown as creator of website leads).
 - `python manage.py website_leads_check` prints what is set and what is missing.
