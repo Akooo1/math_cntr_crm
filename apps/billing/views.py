@@ -431,18 +431,53 @@ def discount_assign(request, pk):
     )
 
 
+def _discount_for(request, pk):
+    assignment = get_object_or_404(
+        DiscountAssignment.objects.select_related(
+            "enrollment__student", "enrollment__group", "discount_type"
+        ),
+        pk=pk,
+    )
+    return assignment, _student(request, assignment.enrollment.student_id)
+
+
+def _confirm_give_back(request, student, heading, intro, effects):
+    return render(
+        request,
+        "billing/discount_confirm.html",
+        {
+            "student": student,
+            "heading": heading,
+            "intro": intro,
+            "effects": effects,
+            "total": sum(e.delta for e in effects),
+            "fields": [
+                (k, v)
+                for k, values in request.POST.lists()
+                if k not in ("csrfmiddlewaretoken", "tasdiq")
+                for v in values
+            ],
+            "back": reverse("students:detail", args=[student.pk]),
+        },
+    )
+
+
 @perm_required("billing.discount.assign")
 def discount_end(request, pk):
-    assignment = get_object_or_404(
-        DiscountAssignment.objects.select_related("enrollment__student", "enrollment__group"), pk=pk
-    )
-    student = _student(request, assignment.enrollment.student_id)
+    assignment, student = _discount_for(request, pk)
     form = EndDateForm(request.POST or None, initial={"valid_to": dates.today()})
+    title = _("End the discount %(name)s") % {"name": assignment.discount_type.name}
     if request.method == "POST" and form.is_valid():
-        try:
-            services.discounts.end(
-                actor=request.user, assignment=assignment, valid_to=form.cleaned_data["valid_to"]
+        last_day = form.cleaned_data["valid_to"]
+        effects = services.discounts.effect_of_removal(assignment, last_day=last_day)
+        if effects and request.POST.get("tasdiq") != "1":
+            intro = _(
+                "These charges come after the discount's last day, so they go back up by what "
+                "the discount took off."
             )
+            return _confirm_give_back(request, student, title, intro, effects)
+        try:
+            services.discounts.end(actor=request.user, assignment=assignment, valid_to=last_day)
         except ValidationError as exc:
             _error(form, exc)
         else:
@@ -453,8 +488,50 @@ def discount_end(request, pk):
         "billing/simple_form.html",
         {
             "form": form,
-            "title": _("End the discount %(name)s") % {"name": assignment.discount_type.name},
+            "title": title,
             "back": reverse("students:detail", args=[student.pk]),
+            "hint": _(
+                "Months up to the last day keep the discount; later months go back to the full "
+                "amount. If the discount was a mistake, cancel it instead."
+            ),
+        },
+    )
+
+
+@perm_required("billing.discount.assign")
+def discount_cancel(request, pk):
+    assignment, student = _discount_for(request, pk)
+    form = ReasonForm(request.POST or None)
+    title = _("Cancel the discount %(name)s") % {"name": assignment.discount_type.name}
+    if request.method == "POST" and form.is_valid():
+        effects = services.discounts.effect_of_removal(assignment)
+        if effects and request.POST.get("tasdiq") != "1":
+            intro = _(
+                "The discount is removed completely: these charges go back up by what it took "
+                "off. It won't apply to later months either."
+            )
+            return _confirm_give_back(request, student, title, intro, effects)
+        try:
+            services.discounts.cancel(
+                actor=request.user, assignment=assignment, reason=form.cleaned_data["reason"]
+            )
+        except ValidationError as exc:
+            _error(form, exc)
+        else:
+            messages.success(request, _("Discount cancelled."))
+            return _to_profile(student)
+    return render(
+        request,
+        "billing/simple_form.html",
+        {
+            "form": form,
+            "title": title,
+            "back": reverse("students:detail", args=[student.pk]),
+            "danger": True,
+            "hint": _(
+                "Use this when the discount was given by mistake. Every charge it lowered goes "
+                "back to the full amount."
+            ),
         },
     )
 

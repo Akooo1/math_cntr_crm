@@ -100,3 +100,71 @@ class TestScreen:
         resp = c.post(url, {**data, "tasdiq": "1"})
         assert resp.status_code == 302
         assert ChargeAdjustment.objects.filter(kind="discount").count() == 1
+
+
+class TestEndAndCancel:
+    """Ending gives back the months after the last day; cancelling gives back everything (§28)."""
+
+    def test_cancel_gives_everything_back_and_stops_it(self, admin_a, enrolled, clock):
+        nov = month(enrolled, 11)
+        full = net(nov)
+        d = assign(admin_a, enrolled, percent(bp=1000))
+        clock.move_to("2026-12-01 09:00+05:00")
+        services.monthly.generate_monthly_charges()
+        dec = month(enrolled, 12)
+        assert net(nov) == full - 45_000 and net(dec) == 450_000 - 45_000
+        services.discounts.cancel(actor=admin_a, assignment=d, reason="Xato berildi")
+        assert net(nov) == full and net(dec) == 450_000
+        adj = ChargeAdjustment.objects.filter(discount=d, amount__gt=0)
+        assert adj.count() == 2
+        clock.move_to("2027-01-01 09:00+05:00")
+        services.monthly.generate_monthly_charges()
+        assert net(month_of(enrolled, 2027, 1)) == 450_000  # never applies again
+
+    def test_end_keeps_months_up_to_the_last_day(self, admin_a, enrolled, clock):
+        nov = month(enrolled, 11)
+        d = assign(admin_a, enrolled, percent(bp=1000))
+        clock.move_to("2026-12-01 09:00+05:00")
+        services.monthly.generate_monthly_charges()
+        dec = month(enrolled, 12)
+        services.discounts.end(actor=admin_a, assignment=d, valid_to=D(2026, 11, 30))
+        assert net(nov) == 450_000 - 45_000  # November keeps it
+        assert net(dec) == 450_000  # December gets it back
+
+    def test_paid_money_follows(self, admin_a, student, enrolled, cash):
+        d = assign(admin_a, enrolled, fixed(amount=50_000))
+        owed = -selectors.balance(student.pk)
+        services.payments.record_payment(
+            actor=admin_a, student=student, amount=owed, method=cash, paid_on=TODAY
+        )
+        services.discounts.cancel(actor=admin_a, assignment=d, reason="Xato")
+        assert selectors.balance(student.pk) == -50_000  # owes it again
+
+    def test_cancel_needs_reason_and_happens_once(self, admin_a, enrolled):
+        from django.core.exceptions import ValidationError
+
+        d = assign(admin_a, enrolled, percent(bp=1000))
+        with pytest.raises(ValidationError):
+            services.discounts.cancel(actor=admin_a, assignment=d, reason="  ")
+        services.discounts.cancel(actor=admin_a, assignment=d, reason="Xato")
+        with pytest.raises(ValidationError):
+            services.discounts.cancel(actor=admin_a, assignment=d, reason="Yana")
+
+    def test_cancel_screen_confirms_first(self, admin_a, student, enrolled, login):
+        nov = month(enrolled, 11)
+        full = net(nov)
+        d = assign(admin_a, enrolled, percent(bp=1000))
+        c = login(admin_a)
+        url = f"/chegirmalar/{d.pk}/bekor-qilish/"
+        resp = c.post(url, {"reason": "Xato berildi"})
+        assert resp.status_code == 200 and 'name="tasdiq"' in resp.content.decode()
+        assert net(nov) == full - 45_000
+        resp = c.post(url, {"reason": "Xato berildi", "tasdiq": "1"})
+        assert resp.status_code == 302 and net(nov) == full
+        d.refresh_from_db()
+        assert d.cancelled_at and d.cancel_reason == "Xato berildi"
+        assert "line-through" in c.get(f"/oquvchilar/{student.pk}/").content.decode()
+
+
+def month_of(enrollment, year, m):
+    return Charge.objects.get(enrollment=enrollment, period_month=D(year, m, 1))

@@ -217,7 +217,9 @@ class PaymentMethod(models.Model):
 class DiscountAssignment(models.Model):
     """A discount given to one enrollment for a date range (SPEC 6.4.4).
 
-    Assigning or ending one never changes charges already issued.
+    Adding one also lowers the charges already issued that it covers (§26.1); ending it gives
+    back the months after its last day, and cancelling it gives back everything it took
+    (§28). Those changes are adjustments linked to the discount.
     """
 
     enrollment = models.ForeignKey(
@@ -248,6 +250,17 @@ class DiscountAssignment(models.Model):
         related_name="+",
     )
     ended_at = models.DateTimeField(null=True, blank=True)
+    # Cancelled = given by mistake: it no longer applies to any charge (§28).
+    cancelled_at = models.DateTimeField(_("Cancelled at"), null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        dj_settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Cancelled by"),
+    )
+    cancel_reason = models.TextField(_("Reason for cancelling"), blank=True)
 
     class Meta:
         db_table = "billing_discount_assignment"
@@ -459,6 +472,16 @@ class ChargeAdjustment(models.Model):
 
     charge = models.ForeignKey(Charge, on_delete=models.PROTECT, related_name="adjustments")
     amount = models.BigIntegerField(_("Amount"))  # signed
+    # The discount behind a "discount" adjustment, so ending or cancelling it can give back
+    # exactly what it took (§28).
+    discount = models.ForeignKey(
+        DiscountAssignment,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="adjustments",
+        verbose_name=_("Discount"),
+    )
     kind = models.CharField(_("Type"), max_length=20, choices=Kind.choices)
     suggested_amount = models.BigIntegerField(_("Suggested amount"), null=True, blank=True)
     reason = models.TextField(_("Reason"), blank=True)

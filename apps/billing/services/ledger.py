@@ -21,7 +21,9 @@ def step() -> int:
 
 def assignments_on(enrollment_id: int, day: dt.date):
     return (
-        DiscountAssignment.objects.filter(enrollment_id=enrollment_id, valid_from__lte=day)
+        DiscountAssignment.objects.filter(
+            enrollment_id=enrollment_id, valid_from__lte=day, cancelled_at__isnull=True
+        )
         .filter(Q(valid_to__isnull=True) | Q(valid_to__gte=day))
         .select_related("discount_type")
         .order_by("id")
@@ -121,8 +123,10 @@ def adjust(
     reason: str = "",
     suggested: int | None = None,
     rebuild: bool = True,
+    discount=None,
 ) -> ChargeAdjustment | None:
-    """Change an issued charge's net by `delta` (append-only). Net never goes below 0."""
+    """Change an issued charge's net by `delta` (append-only). Net never goes below 0.
+    `discount`: the discount assignment behind a "discount" adjustment (§28)."""
     if delta == 0:
         return None
     if suggested is not None and delta != suggested and not reason.strip():
@@ -138,6 +142,7 @@ def adjust(
             suggested_amount=suggested,
             reason=reason.strip(),
             created_by=actor,
+            discount=discount,
         )
         audit.record(
             actor,
