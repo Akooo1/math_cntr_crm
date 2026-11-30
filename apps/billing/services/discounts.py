@@ -5,9 +5,10 @@ A new discount also lowers the enrollment's charges already issued from its star
 start month. Each change is a "discount" adjustment linked to the discount, with its name as
 reason; money already paid for those charges becomes credit (avans).
 
-Ending a discount gives back what it took from the months after its last day; cancelling it
-(given by mistake) gives back everything it took (§28). "What it took" from a charge = its
-discount line for this discount (issued with the charge) plus the linked adjustments.
+Ending a discount gives back what it took from the months after its last day (§28). "What it
+took" from a charge = its discount line for this discount (issued with the charge) plus the
+linked adjustments. (A "cancel" that gave back everything existed on 30.11.2026 and was taken
+out at the owner's request; discounts cancelled then keep `cancelled_at` and never apply.)
 """
 
 import datetime as dt
@@ -179,8 +180,8 @@ def _after(charge: Charge, last_day: dt.date) -> bool:
 
 
 def effect_of_removal(assignment: DiscountAssignment, last_day: dt.date | None = None):
-    """What giving the discount back would add to each charge: every charge it lowered
-    (cancel), or only those after `last_day` (end). [Effect] with delta > 0."""
+    """What giving the discount back would add to each charge after `last_day` (all charges
+    when None). [Effect] with delta > 0."""
     charges = (
         Charge.objects.filter(
             enrollment_id=assignment.enrollment_id,
@@ -245,39 +246,5 @@ def end(*, actor, assignment: DiscountAssignment, valid_to: dt.date) -> Discount
             assignment,
             effect_of_removal(assignment, last_day=valid_to),
             _("Discount ended: %(name)s") % {"name": assignment.discount_type.name},
-        )
-    return assignment
-
-
-def cancel(*, actor, assignment: DiscountAssignment, reason: str) -> DiscountAssignment:
-    """The discount was given by mistake: every charge it lowered gets it back, and it never
-    applies again (§28)."""
-    require_perm(actor, "billing.discount.assign")
-    ensure_branch_access(actor, assignment.enrollment.group.branch_id)
-    if not (reason or "").strip():
-        raise ValidationError(_("Write the reason."))
-    with transaction.atomic():
-        assignment = DiscountAssignment.objects.select_for_update().get(pk=assignment.pk)
-        if assignment.cancelled_at:
-            raise ValidationError(_("This discount is cancelled."))
-        before = audit.snapshot(assignment)
-        assignment.cancelled_at = timezone.now()
-        assignment.cancelled_by = actor
-        assignment.cancel_reason = reason.strip()
-        assignment.save(update_fields=["cancelled_at", "cancelled_by", "cancel_reason"])
-        audit.record(
-            actor,
-            "billing.discount.cancel",
-            assignment,
-            before=before,
-            after=audit.snapshot(assignment),
-            branch_id=assignment.enrollment.group.branch_id,
-            reason=assignment.cancel_reason,
-        )
-        _give_back(
-            actor,
-            assignment,
-            effect_of_removal(assignment),
-            _("Discount cancelled: %(name)s") % {"name": assignment.discount_type.name},
         )
     return assignment

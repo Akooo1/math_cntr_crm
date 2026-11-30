@@ -253,13 +253,6 @@ def billing_cases(o) -> dict[str, list[Case]]:
             two("billing:manual_charge", "/hisob/{}/qoshimcha/", "student", director, director),
             two("billing:discount_end", "/chegirmalar/{}/tugatish/", "discount", fin, fin_other),
             two(
-                "billing:discount_cancel",
-                "/chegirmalar/{}/bekor-qilish/",
-                "discount",
-                fin,
-                fin_other,
-            ),
-            two(
                 "billing:charge_correct", "/hisoblangan/{}/tuzatish/", "charge", director, director
             ),
             two("billing:plan_edit", "/bolib-tolash-reja/{}/", "plan", fin, fin_other),

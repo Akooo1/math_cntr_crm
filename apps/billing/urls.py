@@ -16,7 +16,6 @@ urlpatterns = [
     path("hisob/<int:pk>/chegirma/", views.discount_assign, name="discount_assign"),
     path("hisob/<int:pk>/qoshimcha/", views.manual_charge, name="manual_charge"),
     path("chegirmalar/<int:pk>/tugatish/", views.discount_end, name="discount_end"),
-    path("chegirmalar/<int:pk>/bekor-qilish/", views.discount_cancel, name="discount_cancel"),
     path("hisoblangan/<int:pk>/tuzatish/", views.charge_correct, name="charge_correct"),
     path("bolib-tolash-reja/<int:pk>/", views.plan_edit, name="plan_edit"),
     path("qarzdorlar/", views.debtors, name="debtors"),

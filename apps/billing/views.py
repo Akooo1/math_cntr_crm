@@ -492,45 +492,7 @@ def discount_end(request, pk):
             "back": reverse("students:detail", args=[student.pk]),
             "hint": _(
                 "Months up to the last day keep the discount; later months go back to the full "
-                "amount. If the discount was a mistake, cancel it instead."
-            ),
-        },
-    )
-
-
-@perm_required("billing.discount.assign")
-def discount_cancel(request, pk):
-    assignment, student = _discount_for(request, pk)
-    form = ReasonForm(request.POST or None)
-    title = _("Cancel the discount %(name)s") % {"name": assignment.discount_type.name}
-    if request.method == "POST" and form.is_valid():
-        effects = services.discounts.effect_of_removal(assignment)
-        if effects and request.POST.get("tasdiq") != "1":
-            intro = _(
-                "The discount is removed completely: these charges go back up by what it took "
-                "off. It won't apply to later months either."
-            )
-            return _confirm_give_back(request, student, title, intro, effects)
-        try:
-            services.discounts.cancel(
-                actor=request.user, assignment=assignment, reason=form.cleaned_data["reason"]
-            )
-        except ValidationError as exc:
-            _error(form, exc)
-        else:
-            messages.success(request, _("Discount cancelled."))
-            return _to_profile(student)
-    return render(
-        request,
-        "billing/simple_form.html",
-        {
-            "form": form,
-            "title": title,
-            "back": reverse("students:detail", args=[student.pk]),
-            "danger": True,
-            "hint": _(
-                "Use this when the discount was given by mistake. Every charge it lowered goes "
-                "back to the full amount."
+                "amount."
             ),
         },
     )

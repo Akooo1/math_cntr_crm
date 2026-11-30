@@ -218,8 +218,7 @@ class DiscountAssignment(models.Model):
     """A discount given to one enrollment for a date range (SPEC 6.4.4).
 
     Adding one also lowers the charges already issued that it covers (§26.1); ending it gives
-    back the months after its last day, and cancelling it gives back everything it took
-    (§28). Those changes are adjustments linked to the discount.
+    back the months after its last day (§28). Those changes are adjustments linked to it.
     """
 
     enrollment = models.ForeignKey(
@@ -250,7 +249,7 @@ class DiscountAssignment(models.Model):
         related_name="+",
     )
     ended_at = models.DateTimeField(null=True, blank=True)
-    # Cancelled = given by mistake: it no longer applies to any charge (§28).
+    # Cancelled on 30.11.2026 while §28's cancel existed (taken out since): never applies again.
     cancelled_at = models.DateTimeField(_("Cancelled at"), null=True, blank=True)
     cancelled_by = models.ForeignKey(
         dj_settings.AUTH_USER_MODEL,
