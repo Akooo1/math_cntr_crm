@@ -5,7 +5,7 @@ Read `docs/HANDOFF.md` first (current state, what waits for the owner, how we wo
 ## Project status
 
 - Module 1 (CRM + students + billing), built in phases 0–5. Each phase ends with a stop: report what was built, how to run it and what to check, then **wait for the owner's approval** before starting the next phase.
-- Current phase: **§19–§28 released to `main`** (latest: ending / cancelling a discount gives the money back; before it: one payment split between courses). Waiting for the owner's next request. Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
+- Current phase: **§19–§28 released to `main`; on the work branch, not on `main`: the discount "Bekor qilish" button removed (owner's request), only "Tugatish" stays.** Waiting for the owner's "main". Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
 
 ## Ask the owner before
 

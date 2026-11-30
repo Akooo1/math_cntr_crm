@@ -1709,10 +1709,15 @@ month kept it, and nothing went back up. Owner's decisions:
 - **Tugatish** (end from a date): months after the last day go back up by what the discount
   took off; months up to the last day keep it. A monthly charge counts as "after" when its
   month starts after the last day; an installment part when it is due after it.
-- **Bekor qilish** (cancel: the discount was a mistake): every charge it lowered goes back up
-  by what it took off, and it never applies again. A reason is required; done once.
-- Both show the affected charges (now, after, difference) on a confirmation page first. Same
-  people as adding a discount (`billing.discount.assign`: Direktor, Filial administratori).
+- **Bekor qilish** (cancel: the discount was a mistake; every charge it lowered went back up
+  by what it took off) was released on 30.11.2026 and **taken out the same day** at the
+  owner's request: it raised students' debts by the whole discount, which the owner doesn't
+  want. Only "Tugatish" remains. Discounts cancelled that day keep `cancelled_at` and the
+  reason, show as "Bekor qilindi" and never apply again. A discount given by mistake is now
+  corrected by the Direktor's charge correction.
+- "Tugatish" shows the affected charges (now, after, difference) on a confirmation page first.
+  Same people as adding a discount (`billing.discount.assign`: Direktor, Filial
+  administratori).
 - "What a discount took off a charge" = its discount line on that charge (issued with the
   charge) plus the adjustments linked to it. Giving back is a new `discount` adjustment
   (positive), linked to the discount, reason "Chegirma tugatildi / bekor qilindi: <name>".
@@ -1723,4 +1728,5 @@ month kept it, and nothing went back up. Owner's decisions:
   created closest before them (same transaction); only that new column is filled, with the
   append-only trigger paused for that one statement.
 - New charges never get a cancelled discount (`ledger.assignments_on`). Audit:
-  `billing.discount.end` / `billing.discount.cancel` plus `billing.charge.adjust` per charge.
+  `billing.discount.end` plus `billing.charge.adjust` per charge (and `billing.discount.cancel`
+  for the cancels of 30.11.2026).
