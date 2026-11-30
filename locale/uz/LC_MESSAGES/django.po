@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:30+0500\n"
+"POT-Creation-Date: 2026-11-30 07:08+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -596,6 +596,15 @@ msgstr "Tartib"
 msgid "Payment methods"
 msgstr "To'lov usullari"
 
+msgid "Cancelled at"
+msgstr "Bekor qilingan vaqt"
+
+msgid "Cancelled by"
+msgstr "Bekor qilgan"
+
+msgid "Reason for cancelling"
+msgstr "Bekor qilish sababi"
+
 msgid "Discount"
 msgstr "Chegirma"
 
@@ -897,6 +906,17 @@ msgstr "Tugash sanasi boshlanish sanasidan keyin bo'lishi kerak."
 msgid "Discount: %(name)s"
 msgstr "Chegirma: %(name)s"
 
+msgid "This discount is cancelled."
+msgstr "Bu chegirma bekor qilingan."
+
+#, python-format
+msgid "Discount ended: %(name)s"
+msgstr "Chegirma tugatildi: %(name)s"
+
+#, python-format
+msgid "Discount cancelled: %(name)s"
+msgstr "Chegirma bekor qilindi: %(name)s"
+
 msgid "Unknown part."
 msgstr "Noma'lum qism."
 
@@ -1144,6 +1164,9 @@ msgstr ""
 
 msgid "Now"
 msgstr "Hozir"
+
+msgid "After"
+msgstr "Keyin"
 
 msgid "After the discount"
 msgstr "Chegirmadan keyin"
@@ -1437,12 +1460,47 @@ msgstr ""
 "ham kamaytiradi. Saqlashdan oldin ularni ko'rasiz. To'langan pul avansga "
 "o'tadi."
 
-msgid "Saved."
-msgstr "Saqlandi."
-
 #, python-format
 msgid "End the discount %(name)s"
 msgstr "%(name)s chegirmasini tugatish"
+
+msgid ""
+"These charges come after the discount's last day, so they go back up by what "
+"the discount took off."
+msgstr ""
+"Bu hisoblanganlar chegirmaning oxirgi kunidan keyin, shuning uchun chegirma "
+"kamaytirgan summaga qaytadan oshadi."
+
+msgid "Saved."
+msgstr "Saqlandi."
+
+msgid ""
+"Months up to the last day keep the discount; later months go back to the "
+"full amount. If the discount was a mistake, cancel it instead."
+msgstr ""
+"Oxirgi kungacha bo'lgan oylarda chegirma qoladi; keyingi oylar to'liq "
+"summaga qaytadi. Agar chegirma xato berilgan bo'lsa, uni bekor qiling."
+
+#, python-format
+msgid "Cancel the discount %(name)s"
+msgstr "%(name)s chegirmasini bekor qilish"
+
+msgid ""
+"The discount is removed completely: these charges go back up by what it took "
+"off. It won't apply to later months either."
+msgstr ""
+"Chegirma butunlay olib tashlanadi: bu hisoblanganlar chegirma kamaytirgan "
+"summaga qaytadan oshadi. Keyingi oylarga ham qo'llanmaydi."
+
+msgid "Discount cancelled."
+msgstr "Chegirma bekor qilindi."
+
+msgid ""
+"Use this when the discount was given by mistake. Every charge it lowered "
+"goes back to the full amount."
+msgstr ""
+"Chegirma xato berilgan bo'lsa shuni ishlating. U kamaytirgan har bir "
+"hisoblangan to'lov to'liq summaga qaytadi."
 
 msgid "The charge was corrected."
 msgstr "Hisob tuzatildi."
@@ -1559,9 +1617,6 @@ msgstr "Bosqich"
 
 msgid "Before"
 msgstr "Oldin"
-
-msgid "After"
-msgstr "Keyin"
 
 msgid "Monday"
 msgstr "Dushanba"

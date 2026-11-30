@@ -17,7 +17,7 @@ Derived: `billing_allocation` (FIFO cache), views `billing_charge_net`, `billing
 | Discount lines (percents, then fixed; never below 0) | `domain/discounts.py` |
 | Installment split and due dates | `domain/installments.py`, `services/installments.py` |
 | FIFO allocation, refund from newest money; a payment split between courses (`billing_payment_part`, SPEC §27) pays each course only its part | `domain/allocation.py`, `services/allocation.py` |
-| A new discount lowers charges already issued (adjustment kind `discount`, SPEC §26.1) | `services/discounts.py` (`effect_on_issued`) |
+| A new discount lowers charges already issued; ending / cancelling gives it back (adjustment kind `discount`, linked by `discount`; SPEC §26.1, §28) | `services/discounts.py` (`effect_on_issued`, `effect_of_removal`, `end`, `cancel`) |
 | Enroll / move / freeze / unfreeze / leave money | `enrollment.py` (students extension) |
 | Payments, receipts, reversal, refund | `services/payments.py` |
 | Daily cash close | `services/cash.py` + DB trigger |

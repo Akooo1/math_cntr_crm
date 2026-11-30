@@ -7,8 +7,8 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
   REAL data). `main` = SPEC §1–§27, released 29.11.2026.
-- The last work branch was `claude/tender-einstein-hnyvxq` (now equal to `main`). New sessions
-  get their own branch name: start it from `main`.
+- Work branch `claude/tender-einstein-hnyvxq`: SPEC §28 (ending / cancelling a discount gives
+  money back). Not on `main` yet: waits for the owner's "main" (then the release checklist).
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.

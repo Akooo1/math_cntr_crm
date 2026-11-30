@@ -394,7 +394,7 @@ Rules marked **[Q-n]** depend on an answer in section 9. The text states my reco
 - **Installment courses:**
   - A percent discount applies to each part.
   - A fixed discount is a reduction of the **course total**, spread across the parts the same way as the price split.
-- **Effect on existing charges:** a new discount also lowers the charges already issued from its start date, after a confirmation step (owner's request, §26.1; before: only charges created afterwards). Ending a discount affects only charges created afterwards.
+- **Effect on existing charges:** a new discount also lowers the charges already issued from its start date, after a confirmation step (owner's request, §26.1; before: only charges created afterwards). Ending a discount gives back the months after its last day; cancelling gives back everything (§28).
 
 **6.4.5 Payments.**
 - **Fields:** student, amount (> 0), method, date (`paid_on`, default today), branch (the user's branch; Direktor picks), received by (the logged-in user), optional comment.
@@ -1642,7 +1642,7 @@ Owner's decisions (29.11.2026); each is enforced in the service, with tests.
   becomes credit (avans) through the normal allocation rebuild.
 - The person sees the charges, old and new amounts on a confirmation step before saving
   (`effect_on_issued`). Charges created afterwards get the discount as before (discount lines).
-- Ending a discount early doesn't raise charges already issued.
+- Ending or cancelling a discount: see §28.
 
 ### 26.2 A payment for one course
 - (§27 replaced the column `billing_payment.for_group` with the table `billing_payment_part`.)
@@ -1697,3 +1697,30 @@ hand; one payment, one receipt for all of them.
   doesn't count. One group: one amount, oldest charges first, as before.
 - The receipt and the payment page list "Kurslar bo'yicha": each course and its amount,
   besides the months it paid. The audit record of the payment lists the parts.
+
+---
+
+## 28. Ending and cancelling a discount (owner's request)
+
+Owner's report (30.11.2026): after "Tugatish" the discount still showed in the balance. It
+did by design: the only way to stop a discount was a last day (default today), so the current
+month kept it, and nothing went back up. Owner's decisions:
+
+- **Tugatish** (end from a date): months after the last day go back up by what the discount
+  took off; months up to the last day keep it. A monthly charge counts as "after" when its
+  month starts after the last day; an installment part when it is due after it.
+- **Bekor qilish** (cancel: the discount was a mistake): every charge it lowered goes back up
+  by what it took off, and it never applies again. A reason is required; done once.
+- Both show the affected charges (now, after, difference) on a confirmation page first. Same
+  people as adding a discount (`billing.discount.assign`: Direktor, Filial administratori).
+- "What a discount took off a charge" = its discount line on that charge (issued with the
+  charge) plus the adjustments linked to it. Giving back is a new `discount` adjustment
+  (positive), linked to the discount, reason "Chegirma tugatildi / bekor qilindi: <name>".
+  Money already paid stays as payments: the student owes the difference again (or less avans).
+- Data: `billing_charge_adjustment.discount` (nullable FK to the discount assignment) and
+  `billing_discount_assignment.cancelled_at / cancelled_by / cancel_reason`. Migration 0012
+  links the `discount` adjustments made since §26.1 to the discount of the same enrollment
+  created closest before them (same transaction); only that new column is filled, with the
+  append-only trigger paused for that one statement.
+- New charges never get a cancelled discount (`ledger.assignments_on`). Audit:
+  `billing.discount.end` / `billing.discount.cancel` plus `billing.charge.adjust` per charge.
