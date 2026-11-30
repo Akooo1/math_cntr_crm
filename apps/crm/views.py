@@ -1,19 +1,22 @@
 import datetime as dt
+import json
+import logging
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.core import dates, listing, phone
 from apps.core.permissions import accessible_branch_ids, has_perm, perm_required
 from apps.core.ui import undo_message
 
-from . import selectors, services
+from . import selectors, services, website
 from .forms import (
     ActivityForm,
     ConvertForm,
@@ -22,8 +25,11 @@ from .forms import (
     StageForm,
     TaskForm,
     TrialForm,
+    WebsiteLeadForm,
 )
 from .models import LeadSource, LeadStage, TrialLesson
+
+logger = logging.getLogger(__name__)
 
 
 def _is_htmx(request) -> bool:
@@ -431,3 +437,50 @@ def trials(request):
             "totals": listing.totals(len(upcoming) + len(past_open)),
         },
     )
+
+
+# --- Public website sign-ups (docs/modules/crm.md, "Website sign-ups") --------------------
+
+
+@csrf_exempt
+@require_POST
+def website_lead(request):
+    """JSON sign-ups from the website. A shared token replaces the login; off without one."""
+    if not website.enabled():
+        raise Http404
+    if not website.token_ok(request.headers.get("Authorization", "")):
+        return JsonResponse({"ok": False, "error": "unauthorized"}, status=401)
+    if len(request.body) > 8192:
+        return JsonResponse({"ok": False, "error": "too_large"}, status=413)
+    try:
+        payload = json.loads(request.body)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        return JsonResponse({"ok": False, "error": "bad_json"}, status=400)
+    form = WebsiteLeadForm(payload)
+    if not form.is_valid():
+        return JsonResponse(
+            {"ok": False, "error": "invalid", "fields": sorted(form.errors)}, status=400
+        )
+    data = form.cleaned_data
+    branch, creator = website.resolve_branch(data["branch"]), website.creator()
+    if branch is None or creator is None:
+        logger.error(
+            "Website sign-up refused: branch %r mapped=%s, creator found=%s. Check "
+            "WEBSITE_LEAD_BRANCHES and WEBSITE_LEAD_USER_PHONE (manage.py website_leads_check).",
+            data["branch"],
+            branch is not None,
+            creator is not None,
+        )
+        return JsonResponse({"ok": False, "error": "not_configured"}, status=503)
+    lead, created = services.submit_website_lead(
+        created_by=creator,
+        branch=branch,
+        full_name=data["parent_name"],
+        phone=data["phone"],
+        grade=data["grade"],
+        language=data["language"],
+        comment=data["comment"].strip(),
+    )
+    return JsonResponse({"ok": True, "created": created}, status=201 if created else 200)

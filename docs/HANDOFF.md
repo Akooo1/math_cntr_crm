@@ -15,6 +15,10 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 
 ## Waiting for the owner
 
+0. **Website sign-ups** (branch `claude/gracious-dirac-f8r19x`, PR open, not on `main`):
+   `POST /api/veb-sayt/lid/` for the matematikamarkazi.uz form. After the owner's "main":
+   set `WEBSITE_LEAD_TOKEN`, `WEBSITE_LEAD_BRANCHES`, `WEBSITE_LEAD_USER_PHONE` on `web`
+   (docs/deploy-railway.md §5a) and run `website_leads_check`. No migration.
 1. After the 28.11 release: the owner makes themselves Ega (Sozlamalar → Foydalanuvchilar →
    own row → Ega). Until then every Direktor manages users.
 2. Online demo with fake data: the owner decided it isn't needed. Don't build it.

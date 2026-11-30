@@ -36,3 +36,27 @@ can send "trial lesson tomorrow" reminders from `crm.trial_lesson_booked`.
 ## Closing a task with a note (SPEC §26.3)
 
 `crm_follow_up_task.done_note`: required on "Bajarildi"; also written to the lead history (activity `task`). Undo clears it. Tasks closed by refusing a lead need no note.
+
+## Website sign-ups (`POST /api/veb-sayt/lid/`)
+
+The public site (matematikamarkazi.uz, repo `Akooo1/matmarkaz_website`) sends its sign-up form
+here, through its own Railway service (`website`, `server.cjs`), which holds the token. No login: a shared token replaces it.
+
+- Request: `Authorization: Bearer <WEBSITE_LEAD_TOKEN>`, JSON body
+  `{parent_name, phone, grade (2|3|4), branch, comment, language ("uz"|"ru"), source}`.
+  `branch` is the website's branch id (`dagbetskiy`, `pavarot`, `qorasuv`).
+- New phone: a lead in the `new` stage, source `Veb-sayt` (created on first use), the mapped
+  branch, no manager; grade, website language and comment go into `notes`. Publishes
+  `crm.lead_created` like any lead.
+- Phone with an open lead (not converted, not lost): no new lead; a `note` activity
+  "Veb-saytdan yana ariza." goes on that lead. A lost or converted lead (e.g. a sibling of a
+  student) gets a new lead.
+- Answers: `201 {"ok": true, "created": true}`, `200 {... "created": false}` (note added),
+  `400` invalid JSON or fields (`fields` lists them), `401` wrong token, `404` token not set
+  (endpoint off), `413` body over 8 KB, `503` branch or creator not configured (logged).
+- Settings (environment, `web` service): `WEBSITE_LEAD_TOKEN` (long random string, the same
+  value the `website` service reads as `${{web.WEBSITE_LEAD_TOKEN}}`), `WEBSITE_LEAD_BRANCHES` (`dagbetskiy=<CRM branch name>;pavarot=…;
+  qorasuv=…`, names as in Sozlamalar → Filiallar, case ignored), `WEBSITE_LEAD_USER_PHONE`
+  (the active staff account shown as creator of website leads).
+- `python manage.py website_leads_check` prints what is set and what is missing.
+
