@@ -1,11 +1,11 @@
 """Who sees which warning (docs/SPEC.md §19.3). The same rule guards closing a task."""
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 
 from apps.core.permissions import apply_branch_filter, has_perm, require_perm, scope_by_branch
 from apps.core.roles import Role
 
-from .models import Task
+from .models import Task, TaskAck
 
 
 def visible_tasks(user, branch_filter=None):
@@ -44,9 +44,43 @@ def closed_tasks(user, branch_filter=None, kind: str | None = None):
     qs = visible_tasks(user, branch_filter).filter(closed_at__isnull=False)
     if kind:
         qs = qs.filter(kind=kind)
-    return qs.select_related(
-        "student", "group", "lead", "assigned_to", "branch", "closed_by"
-    ).order_by("-closed_at", "-id")
+    return (
+        qs.select_related("student", "group", "lead", "assigned_to", "branch", "closed_by")
+        .prefetch_related(Prefetch("acks", queryset=TaskAck.objects.select_related("user")))
+        .order_by("-closed_at", "-id")
+    )
+
+
+def info_for(user, branch_filter=None):
+    """Missed-lessons warnings an administrator handled, for the people who must read the
+    note (SPEC §29): the student's teacher (the group's teacher now) and every Direktor.
+    Not the person who closed it. `seen` = this person pressed "Tanishdim"."""
+    if not has_perm(user, "alerts.view"):
+        return Task.objects.none()
+    who = Q(group__teacher=user)
+    if user.role == Role.DIRECTOR:
+        who |= Q(pk__isnull=False)
+    qs = Task.objects.filter(who, kind=Task.Kind.ABSENCE, closed_how=Task.Closed.DONE).exclude(
+        closed_by=user
+    )
+    if user.role == Role.DIRECTOR:
+        qs = scope_by_branch(qs, user)
+    qs = apply_branch_filter(qs, branch_filter)
+    return qs.annotate(seen=Exists(TaskAck.objects.filter(task=OuterRef("pk"), user=user)))
+
+
+def info_list(user, branch_filter=None):
+    require_perm(user, "alerts.view")
+    return (
+        info_for(user, branch_filter)
+        .select_related("student", "group", "branch", "closed_by")
+        .prefetch_related(Prefetch("acks", queryset=TaskAck.objects.select_related("user")))
+        .order_by("seen", "-closed_at", "-id")
+    )
+
+
+def info_unread(user, branch_filter=None) -> int:
+    return info_for(user, branch_filter).filter(seen=False).count()
 
 
 def counts(user, branch_filter=None) -> dict:

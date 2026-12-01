@@ -253,3 +253,80 @@ def _leave_url(enrollment):
     from django.urls import reverse
 
     return reverse("students:leave", args=[enrollment.pk])
+
+
+class TestAbsenceNoteForTeacherAndDirector:
+    """SPEC §29: an administrator's note on a missed-lessons warning goes to the student's
+    teacher and the Direktors; they press "Tanishdim"; the Direktor also gets it in Telegram."""
+
+    def handled(self, lessons, admin_a, note="Onasi: kasal edi, dushanba keladi"):
+        g, s = lessons
+        mark(admin_a, g, s, D(2026, 11, 11), "absent")
+        mark(admin_a, g, s, D(2026, 11, 13), "absent")
+        services.run_checks()
+        task = Task.objects.get(kind=Task.Kind.ABSENCE)
+        services.close(actor=admin_a, task=task, note=note)
+        return task
+
+    def test_who_gets_it(self, lessons, admin_a, teacher_a, director, manager_a, branch_a):
+        from apps.core.roles import Role
+        from tests.factories import UserFactory
+
+        task = self.handled(lessons, admin_a)
+        other_teacher = UserFactory(role=Role.TEACHER, branches=[branch_a])
+        assert list(selectors.info_for(teacher_a)) == [task]
+        assert list(selectors.info_for(director)) == [task]
+        assert not selectors.info_for(admin_a).exists()  # closed it herself
+        assert not selectors.info_for(manager_a).exists()
+        assert not selectors.info_for(other_teacher).exists()
+        assert selectors.info_unread(teacher_a) == 1
+
+    def test_read_mark_and_undo(self, lessons, admin_a, teacher_a, director, login):
+        from apps.alerts.models import TaskAck
+
+        task = self.handled(lessons, admin_a)
+        c = login(teacher_a)
+        page = page_text(c.get("/ogohlantirishlar/?holat=malumot"))
+        assert "Onasi: kasal edi, dushanba keladi" in page and "Tanishdim" in page
+        assert c.post(f"/ogohlantirishlar/{task.pk}/tanishdim/").status_code == 302
+        c.post(f"/ogohlantirishlar/{task.pk}/tanishdim/")  # twice is fine
+        assert TaskAck.objects.filter(task=task).count() == 1
+        assert selectors.info_unread(teacher_a) == 0
+        closed = page_text(login(admin_a).get("/ogohlantirishlar/?holat=yopilgan"))
+        assert teacher_a.full_name in closed  # the admin sees who has read it
+        assert login(admin_a).post(f"/ogohlantirishlar/{task.pk}/tanishdim/").status_code == 404
+        services.reopen(actor=admin_a, task=task)
+        assert not TaskAck.objects.filter(task=task).exists()
+        assert not selectors.info_for(teacher_a).exists()
+
+    def test_resolved_by_itself_is_not_sent(self, lessons, admin_a, teacher_a):
+        g, s = lessons
+        mark(admin_a, g, s, D(2026, 11, 11), "absent")
+        mark(admin_a, g, s, D(2026, 11, 13), "absent")
+        services.run_checks()
+        mark(admin_a, g, s, D(2026, 11, 16), "present")
+        services.run_checks()
+        assert Task.objects.get(kind=Task.Kind.ABSENCE).closed_how == Task.Closed.RESOLVED
+        assert not selectors.info_for(teacher_a).exists()
+
+    def test_director_gets_telegram(self, lessons, admin_a, director, settings):
+        settings.TELEGRAM_BOT_TOKEN = "123:TEST"
+        fake = FakeTelegram()
+        tg.set_client(fake)
+        try:
+            Chat.objects.create(
+                chat_id=77,
+                kind=Chat.Kind.STAFF,
+                user=director,
+                connected_at=dt.datetime(2026, 11, 1, tzinfo=dt.UTC),
+            )
+            with django_capture_on_commit():
+                self.handled(lessons, admin_a, note="Otasi bilan gaplashdim")
+            assert fake.sent and fake.sent[0][0] == 77
+            assert "Otasi bilan gaplashdim" in fake.sent[0][1]
+        finally:
+            tg.set_client(None)
+
+    def test_dashboard_counts_it(self, lessons, admin_a, teacher_a, login):
+        self.handled(lessons, admin_a)
+        assert "Ma'lumot uchun" in page_text(login(teacher_a).get("/"))

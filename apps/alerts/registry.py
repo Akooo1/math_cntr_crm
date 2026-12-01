@@ -103,7 +103,10 @@ for definition in (
 def _summary(request):
     from . import selectors
 
-    return {"counts": selectors.counts(request.user, request.branch_filter)}
+    return {
+        "counts": selectors.counts(request.user, request.branch_filter),
+        "info": selectors.info_unread(request.user, request.branch_filter),
+    }
 
 
 registry.add_widget(

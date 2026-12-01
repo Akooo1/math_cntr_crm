@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core import listing
 from apps.core.permissions import perm_required
+from apps.core.roles import Role
 from apps.core.ui import undo_message
 
 from . import selectors, services
@@ -23,10 +24,16 @@ def _safe(target) -> bool:
 def task_list(request):
     slug = request.GET.get("tur", "")
     kind = KINDS.get(slug)
-    closed = request.GET.get("holat") == "yopilgan"
-    pick = selectors.closed_tasks if closed else selectors.open_tasks
-    everything = pick(request.user, request.branch_filter)
-    shown = pick(request.user, request.branch_filter, kind)
+    state = request.GET.get("holat", "")
+    closed = state == "yopilgan"
+    info = state == "malumot"
+    if info:
+        everything = shown = selectors.info_list(request.user, request.branch_filter)
+        kind = None
+    else:
+        pick = selectors.closed_tasks if closed else selectors.open_tasks
+        everything = pick(request.user, request.branch_filter)
+        shown = pick(request.user, request.branch_filter, kind)
     counts = selectors.counts(request.user, request.branch_filter)
     page, query = listing.paginate(request, shown)
     return render(
@@ -38,6 +45,10 @@ def task_list(request):
             "totals": listing.totals(everything, shown if kind else None),
             "slug": slug,
             "closed": closed,
+            "info": info,
+            "info_unread": selectors.info_unread(request.user, request.branch_filter),
+            "can_info": request.user.role == Role.DIRECTOR
+            or selectors.info_for(request.user).exists(),
             "chips": [
                 ("", _("All"), counts["total"]),
                 ("davomat", _("Missed lessons"), counts[Task.Kind.ABSENCE]),
@@ -69,3 +80,17 @@ def reopen(request, pk):
     services.reopen(actor=request.user, task=task)
     target = request.POST.get("next")
     return redirect(target if _safe(target) else reverse("alerts:list"))
+
+
+@perm_required("alerts.view")
+@require_POST
+def ack(request, pk):
+    """ "Tanishdim" on a handled missed-lessons warning (teacher or Direktor)."""
+    from django.http import Http404
+
+    task = selectors.info_for(request.user).filter(pk=pk).first()
+    if task is None:
+        raise Http404
+    services.ack(actor=request.user, task=task)
+    target = request.POST.get("next")
+    return redirect(target if _safe(target) else reverse("alerts:list") + "?holat=malumot")

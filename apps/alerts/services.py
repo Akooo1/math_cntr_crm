@@ -21,8 +21,8 @@ from apps.crm.models import Lead, LeadActivity, LeadStage
 from apps.students.models import Attendance, Enrollment, Lesson
 
 from . import domain
-from .events import AlertCreated
-from .models import Task
+from .events import AbsenceHandled, AlertCreated
+from .models import Task, TaskAck
 
 ASSIGN_ADMINS, ASSIGN_TEACHER = 1, 2
 # A first run on old data must not flood the list: only recent causes count.
@@ -224,6 +224,8 @@ def close(*, actor, task: Task, note: str) -> Task:
             task.closed_how = Task.Closed.DONE
             task.close_note = note
             task.save(update_fields=["closed_at", "closed_by", "closed_how", "close_note"])
+            if task.kind == Task.Kind.ABSENCE:
+                publish(AbsenceHandled(task_id=task.pk))
     return task
 
 
@@ -239,4 +241,15 @@ def reopen(*, actor, task: Task) -> Task:
             task.closed_how = ""
             task.close_note = ""
             task.save(update_fields=["closed_at", "closed_by", "closed_how", "close_note"])
+            TaskAck.objects.filter(task=task).delete()  # the note they read is gone
     return task
+
+
+def ack(*, actor, task: Task) -> TaskAck:
+    """ "Tanishdim": the student's teacher or a Direktor read how the warning was handled."""
+    from .selectors import info_for
+
+    if not has_perm(actor, "alerts.view") or not info_for(actor).filter(pk=task.pk).exists():
+        raise PermissionDenied
+    row, _created = TaskAck.objects.get_or_create(task=task, user=actor)
+    return row

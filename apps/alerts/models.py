@@ -93,3 +93,24 @@ class Task(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class TaskAck(models.Model):
+    """ "Tanishdim": the student's teacher or a Direktor has read how a missed-lessons warning
+    was handled (owner's request, SPEC §29). One row per person and warning."""
+
+    task = models.ForeignKey(Task, on_delete=models.PROTECT, related_name="acks")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", verbose_name=_("Who")
+    )
+    acked_at = models.DateTimeField(_("Read at"), auto_now_add=True)
+
+    class Meta:
+        db_table = "alerts_task_ack"
+        ordering = ["acked_at", "id"]
+        verbose_name = _("Read mark")
+        verbose_name_plural = _("Read marks")
+        constraints = [models.UniqueConstraint(fields=["task", "user"], name="alerts_ack_once")]
+
+    def __str__(self):
+        return f"{self.task_id}:{self.user_id}"

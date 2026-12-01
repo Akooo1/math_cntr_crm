@@ -725,6 +725,21 @@ def alerts_cases(o) -> dict[str, list[Case]]:
             lead=o[f"lead_{branch_key}"],
         )
 
+    def handled(branch_key):
+        from django.utils import timezone
+
+        group = o[f"group_{branch_key}"]
+        return Task.objects.create(
+            kind=Task.Kind.ABSENCE,
+            key=f"absence:test:{branch_key}",
+            branch=group.branch,
+            group=group,
+            student=o[f"student_{branch_key}"],
+            closed_at=timezone.now(),
+            closed_how=Task.Closed.DONE,
+            close_note="x",
+        )
+
     ta, tb = task("a"), task("b")
     same = expect({D: 302, A: 302, M: 302}, default=404)
     other = expect({D: 302}, default=404)
@@ -740,6 +755,19 @@ def alerts_cases(o) -> dict[str, list[Case]]:
         "alerts:reopen": [
             Case(f"/ogohlantirishlar/{ta.pk}/qayta-ochish/", "post", same),
             Case(f"/ogohlantirishlar/{tb.pk}/qayta-ochish/", "post", other),
+        ],
+        # "Tanishdim": only the group's teacher and the Direktor (SPEC §29).
+        "alerts:ack": [
+            Case(
+                f"/ogohlantirishlar/{handled('a').pk}/tanishdim/",
+                "post",
+                expect({D: 302, T: 302}, default=404),
+            ),
+            Case(
+                f"/ogohlantirishlar/{handled('b').pk}/tanishdim/",
+                "post",
+                expect({D: 302}, default=404),
+            ),
         ],
     }
 

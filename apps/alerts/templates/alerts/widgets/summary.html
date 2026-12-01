@@ -1,12 +1,13 @@
 {# Open warnings for this person, by type. #}
-{% if ctx.counts.total %}
-<a href="{% url 'alerts:list' %}" class="notch-wrap">
+{% if ctx.counts.total or ctx.info %}
+<a href="{% url 'alerts:list' %}{% if not ctx.counts.total %}?holat=malumot{% endif %}" class="notch-wrap">
   <div class="tile tile-ink notch h-full">
     <p class="tile-sub pr-12 font-medium">{% translate "Warnings" %}</p>
-    <p class="tile-num mt-3">{{ ctx.counts.total }}</p>
+    <p class="tile-num mt-3">{{ ctx.counts.total|add:ctx.info }}</p>
     <ul class="tile-sub mt-1 space-y-0.5">
       {% if ctx.counts.absence %}<li class="flex justify-between gap-2"><span>{% translate "Missed lessons" %}</span><span class="tabular-nums">{{ ctx.counts.absence }}</span></li>{% endif %}
       {% if ctx.counts.debt %}<li class="flex justify-between gap-2"><span>{% translate "Overdue debt" %}</span><span class="tabular-nums">{{ ctx.counts.debt }}</span></li>{% endif %}
+      {% if ctx.info %}<li class="flex justify-between gap-2"><span>{% translate "For your information" %}</span><span class="tabular-nums">{{ ctx.info }}</span></li>{% endif %}
       {% if ctx.counts.lead %}<li class="flex justify-between gap-2"><span>{% translate "Leads not contacted" %}</span><span class="tabular-nums">{{ ctx.counts.lead }}</span></li>{% endif %}
     </ul>
   </div>

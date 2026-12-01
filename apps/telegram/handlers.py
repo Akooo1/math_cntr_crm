@@ -2,7 +2,7 @@
 
 from django.db import transaction
 
-from apps.alerts.events import AlertCreated
+from apps.alerts.events import AbsenceHandled, AlertCreated
 from apps.core.events import subscribe
 
 
@@ -40,3 +40,38 @@ def _send_lead_warning(task_id: int, user_id: int) -> None:
             "phone": phone.format_phone(lead.phone) if lead.phone else "—",
         }
         deliver(chat, Message.Kind.ALERT, text)
+
+
+@subscribe(AbsenceHandled)
+def absence_note_to_directors(event: AbsenceHandled) -> None:
+    """An administrator handled a missed-lessons warning: send what the parent said to the
+    Direktors' Telegram (SPEC §29). The teacher reads it in the app. Sent after saving."""
+    transaction.on_commit(lambda: _send_absence_note(event.task_id))
+
+
+def _send_absence_note(task_id: int) -> None:
+    from django.conf import settings
+    from django.utils import translation
+    from django.utils.translation import gettext as _
+
+    from apps.alerts.models import Task
+    from apps.core.roles import Role
+
+    from .models import Chat, Message
+    from .services.sending import deliver
+
+    task = Task.objects.select_related("student", "group", "closed_by").filter(pk=task_id).first()
+    if task is None or not task.close_note:
+        return
+    chats = Chat.objects.filter(
+        kind=Chat.Kind.STAFF, is_active=True, user__role=Role.DIRECTOR, user__is_active=True
+    ).exclude(user=task.closed_by)
+    with translation.override(settings.LANGUAGE_CODE):
+        text = _("Missed lessons: %(student)s (%(group)s).\n%(who)s: %(note)s") % {
+            "student": task.student.full_name if task.student else "—",
+            "group": task.group.name if task.group else "—",
+            "who": task.closed_by.full_name if task.closed_by else "—",
+            "note": task.close_note,
+        }
+        for chat in chats:
+            deliver(chat, Message.Kind.ALERT, text)
