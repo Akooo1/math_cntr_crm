@@ -1750,3 +1750,30 @@ Owner's decisions (01.12.2026):
 - Selectors: `alerts.selectors.info_for(user)` (recipients), `info_list`, `info_unread`;
   service `alerts.services.ack`; event `alerts.absence_handled` → telegram handler.
   URL `/ogohlantirishlar/<id>/tanishdim/` (teacher of the group and Direktor; others 404).
+
+---
+
+## 30. The owner deletes a payment (owner's request)
+
+Owner's decisions (01.12.2026), after a real payment was cancelled by mistake (storno dated
+today made today's Kassa minus):
+
+- The Ega (`billing.payment.delete`, `owner_only`: every Direktor while nobody is the Ega) may
+  delete a payment, a storno or a refund: payment page → "…" → "Butunlay o'chirish", reason
+  required.
+- **Hidden deletion, not erasure** (owner chose it over a real DELETE): `billing_payment.status`
+  becomes `deleted`, with `deleted_at`, `deleted_by`, `delete_reason`. Every reader uses only
+  `confirmed`, so the row drops out of the balance view, allocation (and so debts, statuses
+  and teacher salaries; a closed salary month gets a correction in the next open month), the
+  Kassa of its day, reports, the payments list and the parent bot. The receipt number stays
+  used (no gaps). The audit log keeps it (`billing.payment.delete`).
+- **The cash day must be open**: if the payment's (or the storno's) day is closed in the
+  Kassa, the Ega reopens it first ("Kunni qayta ochish", reason), deletes, and closes again.
+  Enforced in the service (with `lock_day`) and in the database guard.
+- **A payment takes its storno with it** (nothing happened at all). **A storno alone** means the
+  storno never happened: the payment counts again and the storno's day loses its minus. Such a
+  payment can't be reversed again (its storno slot is used); the Ega deletes it instead.
+- Database: `billing_payment_guard()` now also allows exactly `confirmed → deleted` with the
+  three fields filled and nothing else changed, and only on an open cash day; every other
+  UPDATE or DELETE is still refused. Migration 0013.
+- URL `/tolovlar/<id>/ochirish/`; a deleted payment's page is 404.

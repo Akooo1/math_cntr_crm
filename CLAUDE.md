@@ -5,7 +5,7 @@ Read `docs/HANDOFF.md` first (current state, what waits for the owner, how we wo
 ## Project status
 
 - Module 1 (CRM + students + billing), built in phases 0–5. Each phase ends with a stop: report what was built, how to run it and what to check, then **wait for the owner's approval** before starting the next phase.
-- Current phase: **§19–§28 released to `main`; on the work branch, not on `main`: the discount "Bekor qilish" button removed (§28 note) and §29 (a handled missed-lessons warning goes to the teacher and the Direktor, "Tanishdim").** Waiting for the owner's "main". Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
+- Current phase: **§19–§28 released to `main`; on the work branch, not on `main`: the discount "Bekor qilish" button removed (§28 note) §29 (a handled missed-lessons warning goes to the teacher and the Direktor, "Tanishdim") and §30 (the Ega deletes a payment out of every calculation).** Waiting for the owner's "main". Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
 
 ## Ask the owner before
 
@@ -65,7 +65,7 @@ Inside a module:
 
 - Amounts are **whole so'm in `bigint`**. Never use `float` or `Decimal` for stored money. Ratios (proration, percents) are computed with integers or `fractions.Fraction` and rounded with `billing.domain.rounding.round_amount()`. Nowhere else.
 - Percents are stored in **basis points** (10% = 1000).
-- The ledger is **append-only**: charges, charge discounts, charge adjustments, payments, cash day closes and the audit log are never UPDATEd or DELETEd. A PostgreSQL trigger enforces this. Corrections are new rows (adjustment, reversal, refund) with a reason.
+- The ledger is **append-only**: charges, charge discounts, charge adjustments, payments, cash day closes and the audit log are never UPDATEd or DELETEd. A PostgreSQL trigger enforces this. Corrections are new rows (adjustment, reversal, refund) with a reason. One owner-approved exception (SPEC §30): the Ega may mark a payment `deleted` (who/when/why, its cash day open); the row stays, and every reader must use only `status = confirmed`.
 - **The balance is never stored.** It is always computed from the ledger (`billing_student_balance` view / `billing.selectors.balance`). Never add a balance column.
 - `billing_allocation` is a derived cache. Only `billing.services.allocation.rebuild_for_student()` writes it, under a row lock on the student.
 - Price rows are immutable. A price change is a new row with `effective_from`. Issued charges copy the price and never change when prices change.
@@ -205,6 +205,7 @@ Inside a module:
 | Which course is it for (payment) / oldest debt first | Qaysi kurs uchun / Eng eski qarzdan |
 | Full (fill a course's unpaid amount) / by course (receipt) | To'liq / Kurslar bo'yicha |
 | For your information (warnings) / I've read it / read by | Ma'lumot uchun / Tanishdim / Tanishdi |
+| Delete completely (owner, a payment) / deleted | Butunlay o'chirish / O'chirilgan |
 
 Add new terms here before using them in the UI.
 

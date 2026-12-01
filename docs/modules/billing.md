@@ -42,3 +42,10 @@ Implement `providers.base.PaymentProvider`, register it with `providers.register
 add a payment method with `included_in_cash_close = false`, create payments with
 `status="pending"`, and set `confirmed` only after webhook verification. The database
 allows exactly that one update. The allocation, receipts and reports need no change.
+
+
+## Owner's delete (SPEC §30)
+
+`services.payments.delete_payment` marks a payment, storno or refund `deleted` (who/when/why);
+readers use `status = confirmed` only. The cash day must be open; the database guard allows
+only that one change.

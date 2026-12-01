@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 10:55+0500\n"
+"POT-Creation-Date: 2026-12-01 12:12+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -717,8 +717,20 @@ msgstr "Tasdiqlangan"
 msgid "Pending"
 msgstr "Kutilmoqda"
 
+msgid "Deleted"
+msgstr "O'chirilgan"
+
 msgid "Received by"
 msgstr "Qabul qilgan"
+
+msgid "Deleted at"
+msgstr "O'chirilgan vaqt"
+
+msgid "Deleted by"
+msgstr "O'chirgan"
+
+msgid "Reason for deleting"
+msgstr "O'chirish sababi"
 
 msgid "Receipt"
 msgstr "Chek"
@@ -788,6 +800,9 @@ msgstr "Qarzdorlarni ko'rish"
 
 msgid "See whether a student has paid"
 msgstr "O'quvchi to'laganini ko'rish"
+
+msgid "Delete a payment from every calculation"
+msgstr "To'lovni barcha hisob-kitoblardan o'chirish"
 
 msgid "Debtors"
 msgstr "Qarzdorlar"
@@ -992,6 +1007,13 @@ msgstr "To'lov sanasi ko'pi bilan %(n)d kun oldin bo'lishi mumkin."
 msgid "Only a confirmed payment can be reversed."
 msgstr "Faqat tasdiqlangan to'lovni bekor qilish mumkin."
 
+msgid ""
+"Its storno was deleted, so it can't be reversed again. The owner can delete "
+"it."
+msgstr ""
+"Uning stornosi o'chirilgan, shuning uchun uni qayta bekor qilib bo'lmaydi. "
+"Ega uni o'chirishi mumkin."
+
 msgid "This payment is already reversed."
 msgstr "Bu to'lov allaqachon bekor qilingan."
 
@@ -1009,6 +1031,14 @@ msgstr "%(group)s guruhidan chiqdi: o'tilmagan darslar"
 #, python-format
 msgid "Only the credit can be refunded: %(credit)s."
 msgstr "Faqat avansni qaytarish mumkin: %(credit)s."
+
+msgid "This payment is already deleted."
+msgstr "Bu to'lov allaqachon o'chirilgan."
+
+#, python-format
+msgid "The cash day %(day)s is closed. Reopen it first, then delete."
+msgstr ""
+"%(day)s kassa kuni yopilgan. Avval kunni qayta oching, keyin o'chiring."
 
 msgid "The group belongs to another course."
 msgstr "Guruh boshqa kursga tegishli."
@@ -1273,6 +1303,9 @@ msgstr "Hali hisob yo'q"
 msgid "Reverse"
 msgstr "Bekor qilish"
 
+msgid "Delete completely"
+msgstr "Butunlay o'chirish"
+
 msgid "Print receipt"
 msgstr "Chekni chop etish"
 
@@ -1445,6 +1478,24 @@ msgid ""
 msgstr ""
 "To'lov to'liq, bugungi sana bilan bekor qilinadi. Keyin to'g'ri to'lovni "
 "qaytadan kiriting."
+
+msgid "Deleted. It no longer counts anywhere."
+msgstr "O'chirildi. Endi hech qayerda hisobga olinmaydi."
+
+#, python-format
+msgid "Delete %(n)s"
+msgstr "%(n)s ni o'chirish"
+
+msgid ""
+"It disappears from the balance, debts, the Kassa of its day, reports and "
+"salaries, as if it never happened. A payment takes its storno with it; a "
+"storno alone gives the payment back. Its cash day must be open. Only the "
+"audit log keeps it, with your reason."
+msgstr ""
+"U balansdan, qarzlardan, o'z kunidagi Kassadan, hisobotlardan va maoshdan "
+"yo'qoladi — go'yo bo'lmagandek. To'lov stornosi bilan birga o'chadi; faqat "
+"storno o'chirilsa, to'lov qaytadan hisobga olinadi. Uning kassa kuni ochiq "
+"bo'lishi kerak. Faqat Harakatlar jurnali sababi bilan saqlab qoladi."
 
 msgid "The refund was saved."
 msgstr "Pul qaytarish saqlandi."
