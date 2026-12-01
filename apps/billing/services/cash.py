@@ -87,7 +87,7 @@ def day_report(branch_id: int, day: dt.date) -> dict:
     for m in PaymentMethod.objects.filter(included_in_cash_close=True).order_by(
         "sort_order", "name"
     ):
-        methods[m.pk] = {"method": m, "in": 0, "out": 0, "count": 0}
+        methods[m.pk] = {"method": m, "in": 0, "out": 0, "count": 0, "by": {}}
     sources = {PAYMENTS_SOURCE: _bucket(PAYMENTS_SOURCE, gettext_lazy("Students' payments"))}
     for p in rows:
         bucket = methods.get(p.method_id)
@@ -97,6 +97,7 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         for b in (bucket, sources[PAYMENTS_SOURCE]):
             b["count"] += 1
             b[direction] += p.amount
+        _add_by(bucket, direction, PAYMENTS_SOURCE, sources[PAYMENTS_SOURCE]["label"], p.amount)
     extra = []
     for source in cash_sources():
         sources[source.code] = _bucket(source.code, source.label)
@@ -108,9 +109,15 @@ def day_report(branch_id: int, day: dt.date) -> dict:
             for b in (bucket, sources[source.code]):
                 b["count"] += 1
                 b[line.direction] += line.amount
+            _add_by(bucket, line.direction, source.code, source.label, line.amount)
     extra.sort(key=lambda line: line.at)
     lines = [
-        dict(b, net=b["in"] - b["out"])
+        dict(
+            b,
+            net=b["in"] - b["out"],
+            in_by=[(label, a) for (d, _c), (label, a) in b["by"].items() if d == "in" and a],
+            out_by=[(label, a) for (d, _c), (label, a) in b["by"].items() if d == "out" and a],
+        )
         for b in methods.values()
         if b["count"] or b["method"].is_active
     ]
@@ -125,6 +132,14 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         "total_net": sum(b["net"] for b in lines),
         "count": sum(b["count"] for b in lines),
     }
+
+
+def _add_by(bucket: dict, direction: str, code: str, label, amount: int) -> None:
+    """Per method: how much came in / went out through each source (students' payments,
+    sales, expenses, salaries...), so the Kassa can say what each "Chiqim" is."""
+    key = (direction, code)
+    old = bucket["by"].get(key, (label, 0))
+    bucket["by"][key] = (label, old[1] + amount)
 
 
 def _bucket(code: str, label) -> dict:

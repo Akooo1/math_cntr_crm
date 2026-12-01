@@ -26,6 +26,7 @@ ICONS = {
     "dots": '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'
     '<circle cx="19" cy="12" r="1.3"/>',
     "plus": '<path d="M12 5v14M5 12h14"/>',
+    "chevron-down": '<path d="M6 9l6 6 6-6"/>',
     "chevron-right": '<path d="M9 6l6 6-6 6"/>',
     "chevron-left": '<path d="M15 6l-6 6 6 6"/>',
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
