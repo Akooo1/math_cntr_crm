@@ -5,7 +5,7 @@ Read `docs/HANDOFF.md` first (current state, what waits for the owner, how we wo
 ## Project status
 
 - Module 1 (CRM + students + billing), built in phases 0–5. Each phase ends with a stop: report what was built, how to run it and what to check, then **wait for the owner's approval** before starting the next phase.
-- Current phase: **§19–§30 released to `main`** (latest: the Ega deletes a payment out of every calculation; a handled missed-lessons note goes to the teacher and the Direktor; the discount "Bekor qilish" button removed). Waiting for the owner's next request. Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
+- Current phase: **§19–§30 released to `main`** (latest: the Kassa's "Kassadagi pul" tile with a breakdown by method; "Tugatish" for discounts with a future end; the Direktor's "Tuzatish" on charges at 0). Waiting for the owner's next request. Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
 
 ## Ask the owner before
 
