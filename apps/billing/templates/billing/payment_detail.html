@@ -2,7 +2,7 @@
 {% block title %}{{ payment.receipt_number }}{% endblock %}
 {% block heading %}{{ payment.receipt_number }}{% endblock %}
 {% block count %}<span class="badge {% if payment.kind == 'payment' %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">{{ payment.get_kind_display }}</span>{% endblock %}
-{% block menu %}{% if can_reverse and payment.kind == 'payment' and not reversal and payment.provider_code == 'manual' %}<a href="{% url 'billing:reverse' payment.pk %}" class="menu-item menu-item-danger" role="menuitem">{% icon "x-circle" "w-4 h-4" %}{% translate "Reverse" %}</a>{% endif %}{% endblock %}
+{% block menu %}{% if can_reverse and payment.kind == 'payment' and not reversal and payment.provider_code == 'manual' %}<a href="{% url 'billing:reverse' payment.pk %}" class="menu-item menu-item-danger" role="menuitem">{% icon "x-circle" "w-4 h-4" %}{% translate "Reverse" %}</a>{% endif %}{% if user|can:"billing.payment.delete" and payment.provider_code != 'opening_balance' %}<a href="{% url 'billing:payment_delete' payment.pk %}" class="menu-item menu-item-danger" role="menuitem">{% icon "trash" "w-4 h-4" %}{% translate "Delete completely" %}</a>{% endif %}{% endblock %}
 {% block primary %}{% if not fresh %}<a href="{% url 'billing:receipt' payment.pk %}" target="_blank" class="btn-primary">{% icon "receipt" %}<span>{% translate "Print receipt" %}</span></a>{% endif %}{% endblock %}
 {% block breadcrumbs %}{% if user|can:"billing.view" %}<a href="{% url 'billing:payments' %}">{% translate "Payments" %}</a>{% endif %}<a href="{% url 'students:detail' payment.student_id %}">{{ payment.student.full_name }}</a>{% endblock %}
 {% block content %}

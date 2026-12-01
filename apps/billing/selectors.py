@@ -1,7 +1,7 @@
 import datetime as dt
 from dataclasses import dataclass
 
-from django.db.models import Count, F, Max, Min, Q, Sum
+from django.db.models import Count, Exists, F, Max, Min, OuterRef, Q, Sum
 from django.http import Http404
 
 from apps.core import dates
@@ -82,6 +82,13 @@ def payment_methods_for_entry():
 # =========================================================================================
 
 
+def _live_reversals():
+    """A confirmed (not deleted) storno of the outer payment."""
+    return Payment.objects.filter(
+        reverses=OuterRef("pk"), kind=Payment.Kind.REVERSAL, status=Payment.Status.CONFIRMED
+    )
+
+
 def balance(student_id: int) -> int:
     """Negative = debt, positive = credit (avans). Always computed, never stored."""
     row = StudentBalance.objects.filter(pk=student_id).first()
@@ -137,8 +144,9 @@ def account(user, student) -> Account:
     open_total = sum(max(c.net_row.open, 0) for c in charges)
     payments = list(
         Payment.objects.filter(student=student)
+        .exclude(status=Payment.Status.DELETED)
+        .annotate(is_reversed=Exists(_live_reversals()))
         .select_related("method", "received_by", "reverses")
-        .prefetch_related("reversed_by")
         .order_by("-paid_on", "-id")
     )
     discounts = list(
@@ -182,10 +190,10 @@ def payment_statuses(student_ids: list[int]) -> dict[int, str]:
     )
     kept = (
         Payment.objects.filter(
+            ~Exists(_live_reversals()),
             student_id__in=student_ids,
             status=Payment.Status.CONFIRMED,
             kind__in=(Payment.Kind.PAYMENT, Payment.Kind.REFUND),
-            reversed_by__isnull=True,
         )
         .values("student_id")
         .annotate(
@@ -295,7 +303,9 @@ def parent_view(student_id: int) -> dict:
         .order_by("-paid_on", "-id")[:5]
     )
     reversed_ids = set(
-        Payment.objects.filter(reverses__in=payments).values_list("reverses_id", flat=True)
+        Payment.objects.filter(reverses__in=payments, status=Payment.Status.CONFIRMED).values_list(
+            "reverses_id", flat=True
+        )
     )
     return {
         "balance": balance(student_id),
@@ -325,7 +335,9 @@ def overdue_summary() -> dict[int, dict]:
 
 def payments_for(user, branch_filter=None):
     require_perm(user, "billing.view")
-    qs = Payment.objects.select_related("student", "method", "received_by", "branch", "reverses")
+    qs = Payment.objects.exclude(status=Payment.Status.DELETED).select_related(
+        "student", "method", "received_by", "branch", "reverses"
+    )
     return apply_branch_filter(scope_by_branch(qs, user), branch_filter)
 
 
@@ -342,7 +354,10 @@ def unclosed_days(user, branch_filter=None, days=14) -> list[dict]:
         return []
     since = dates.today() - dt.timedelta(days=days)
     qs = Payment.objects.filter(
-        paid_on__gte=since, paid_on__lt=dates.today(), method__included_in_cash_close=True
+        paid_on__gte=since,
+        paid_on__lt=dates.today(),
+        method__included_in_cash_close=True,
+        status=Payment.Status.CONFIRMED,
     )
     qs = apply_branch_filter(scope_by_branch(qs, user), branch_filter)
     pairs = set(qs.values_list("branch_id", "paid_on"))

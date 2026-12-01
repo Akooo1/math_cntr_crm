@@ -209,7 +209,9 @@ def payment_detail(request, pk):
             "fresh": fresh,
             "balance": selectors.balance(payment.student_id) if fresh else None,
             "allocations": payment.allocations.select_related("charge", "charge__group"),
-            "reversal": Payment.objects.filter(reverses=payment).first(),
+            "reversal": Payment.objects.filter(
+                reverses=payment, status=Payment.Status.CONFIRMED
+            ).first(),
             "can_reverse": has_perm(request.user, "billing.reverse"),
         },
     )
@@ -259,6 +261,39 @@ def payment_reverse(request, pk):
             "hint": _(
                 "The whole payment is cancelled with today's date. "
                 "Enter the correct payment again afterwards."
+            ),
+        },
+    )
+
+
+@perm_required("billing.payment.delete")
+def payment_delete(request, pk):
+    """The owner (Ega) deletes a payment, storno or refund out of every calculation (§30)."""
+    payment = selectors.get_payment(request.user, pk)
+    form = ReasonForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.payments.delete_payment(
+                actor=request.user, payment=payment, reason=form.cleaned_data["reason"]
+            )
+        except ValidationError as exc:
+            _error(form, exc)
+        else:
+            messages.success(request, _("Deleted. It no longer counts anywhere."))
+            return _to_profile(payment.student)
+    return render(
+        request,
+        "billing/simple_form.html",
+        {
+            "form": form,
+            "title": _("Delete %(n)s") % {"n": payment.receipt_number},
+            "back": reverse("billing:payment", args=[payment.pk]),
+            "danger": True,
+            "hint": _(
+                "It disappears from the balance, debts, the Kassa of its day, reports and "
+                "salaries, as if it never happened. A payment takes its storno with it; a "
+                "storno alone gives the payment back. Its cash day must be open. Only the "
+                "audit log keeps it, with your reason."
             ),
         },
     )

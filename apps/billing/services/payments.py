@@ -167,7 +167,12 @@ def reverse_payment(*, actor, payment: Payment, reason: str) -> Payment:
         original = Payment.objects.select_for_update().get(pk=payment.pk)
         if original.kind != Payment.Kind.PAYMENT or original.status != Payment.Status.CONFIRMED:
             raise ValidationError(_("Only a confirmed payment can be reversed."))
-        if Payment.objects.filter(reverses=original).exists():
+        earlier = Payment.objects.filter(reverses=original).first()
+        if earlier is not None and earlier.status == Payment.Status.DELETED:
+            raise ValidationError(
+                _("Its storno was deleted, so it can't be reversed again. The owner can delete it.")
+            )
+        if earlier is not None:
             raise ValidationError(_("This payment is already reversed."))
         _check_day(original.branch_id, today, original.method)
         seq, number = next_receipt(original.branch)
@@ -228,7 +233,7 @@ def leave_refundable(enrollment) -> int:
     )
     refunded = int(
         Payment.objects.filter(
-            for_enrollment=enrollment, kind=Payment.Kind.REFUND, reversed_by__isnull=True
+            for_enrollment=enrollment, kind=Payment.Kind.REFUND, status=Payment.Status.CONFIRMED
         ).aggregate(t=Sum("amount"))["t"]
         or 0
     )
@@ -299,6 +304,58 @@ def _refund(*, actor, student, amount, method, reason, for_enrollment=None) -> P
         )
         events.publish(RefundIssued(payment_id=row.pk, student_id=student.pk, amount=amount))
     return row
+
+
+def delete_payment(*, actor, payment: Payment, reason: str) -> list[Payment]:
+    """The owner (Ega) takes a payment, storno or refund out of every calculation (§30). The
+    row stays, marked deleted with who/when/why. A payment takes its storno with it; a storno
+    alone means "the storno never happened". Every affected cash day must be open."""
+    from django.utils import timezone
+
+    require_perm(actor, "billing.payment.delete")
+    ensure_branch_access(actor, payment.branch_id)
+    if not (reason or "").strip():
+        raise ValidationError(_("Write the reason."))
+    with transaction.atomic():
+        row = Payment.objects.select_for_update().get(pk=payment.pk)
+        if row.status != Payment.Status.CONFIRMED:
+            raise ValidationError(_("This payment is already deleted."))
+        rows = [row]
+        if row.kind == Payment.Kind.PAYMENT:
+            storno = (
+                Payment.objects.select_for_update()
+                .filter(reverses=row, status=Payment.Status.CONFIRMED)
+                .first()
+            )
+            if storno is not None:
+                rows.append(storno)
+        for r in rows:
+            if r.method.included_in_cash_close:
+                lock_day(r.branch_id, r.paid_on)
+                if is_closed(r.branch_id, r.paid_on):
+                    raise ValidationError(
+                        _("The cash day %(day)s is closed. Reopen it first, then delete.")
+                        % {"day": dates.format_date(r.paid_on)}
+                    )
+        now = timezone.now()
+        for r in rows:
+            before = audit.snapshot(r)
+            r.status = Payment.Status.DELETED
+            r.deleted_at = now
+            r.deleted_by = actor
+            r.delete_reason = reason.strip()
+            r.save(update_fields=["status", "deleted_at", "deleted_by", "delete_reason"])
+            audit.record(
+                actor,
+                "billing.payment.delete",
+                r,
+                before=before,
+                after=audit.snapshot(r),
+                branch_id=r.branch_id,
+                reason=r.delete_reason,
+            )
+        rebuild_for_student(row.student_id)
+    return rows
 
 
 def money_text(amount: int) -> str:

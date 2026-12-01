@@ -520,6 +520,8 @@ class Payment(models.Model):
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", _("Confirmed")
         PENDING = "pending", _("Pending")
+        # Deleted by the owner (Ega): out of every calculation, kept with who/when/why (§30).
+        DELETED = "deleted", _("Deleted")
 
     student = models.ForeignKey(
         "students.Student", on_delete=models.PROTECT, related_name="+", verbose_name=_("Student")
@@ -558,6 +560,16 @@ class Payment(models.Model):
         related_name="+",
         verbose_name=_("Left the group"),
     )
+    deleted_at = models.DateTimeField(_("Deleted at"), null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        dj_settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Deleted by"),
+    )
+    delete_reason = models.TextField(_("Reason for deleting"), blank=True)
     receipt_seq = models.PositiveIntegerField()
     receipt_number = models.CharField(_("Receipt"), max_length=20)
     import_batch = models.ForeignKey(

@@ -11,6 +11,7 @@ urlpatterns = [
     path("tolovlar/<int:pk>/", views.payment_detail, name="payment"),
     path("tolovlar/<int:pk>/chek/", views.receipt, name="receipt"),
     path("tolovlar/<int:pk>/bekor-qilish/", views.payment_reverse, name="reverse"),
+    path("tolovlar/<int:pk>/ochirish/", views.payment_delete, name="payment_delete"),
     path("hisob/<int:pk>/pul-qaytarish/", views.refund, name="refund"),
     path("chiqish/<int:pk>/pul-qaytarish/", views.leave_refund, name="leave_refund"),
     path("hisob/<int:pk>/chegirma/", views.discount_assign, name="discount_assign"),

@@ -54,7 +54,7 @@
           <p class="text-slate-500">{{ p.paid_on|sana }} · {{ p.method.name }} · {{ p.received_by.full_name }}</p>
           {% if p.reason %}<p class="text-slate-500">{{ p.reason }}</p>{% endif %}
         </a>
-        <span class="shrink-0 whitespace-nowrap font-medium tabular-nums {% if p.kind != 'payment' %}text-rose-700{% elif p.reversed_by.exists %}text-slate-500 line-through{% else %}text-emerald-700{% endif %}">{% if p.kind != 'payment' %}−{% endif %}{{ p.amount|som }}</span>
+        <span class="shrink-0 whitespace-nowrap font-medium tabular-nums {% if p.kind != 'payment' %}text-rose-700{% elif p.is_reversed %}text-slate-500 line-through{% else %}text-emerald-700{% endif %}">{% if p.kind != 'payment' %}−{% endif %}{{ p.amount|som }}</span>
       </li>
     {% empty %}<li class="py-2 text-sm text-slate-500">{% translate "No payments yet." %}{% if user|can:"billing.payment.create" %} <a class="link" href="{% url 'billing:payment_create' %}?oquvchi={{ s.pk }}">{% translate "Take payment" %}</a>{% endif %}</li>{% endfor %}
   </ul>

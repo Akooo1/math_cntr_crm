@@ -29,6 +29,11 @@ for code, label, roles in (
 ):
     register_permission(code, label, roles)
 
+# Deleting a payment, storno or refund out of every calculation: the owner (Ega) only (§30).
+register_permission(
+    "billing.payment.delete", _("Delete a payment from every calculation"), {D}, owner_only=True
+)
+
 for item in (
     NavItem(
         key="payments",
@@ -116,6 +121,9 @@ register_audit_labels(
         "price": _("Price"),
         "plan": _("Installment plan"),
         "reverses": _("Reverses"),
+        "deleted_at": _("Deleted at"),
+        "deleted_by": _("Deleted by"),
+        "delete_reason": _("Reason for deleting"),
         "reversal": _("Reversal"),
         "ended_by": _("Ended by"),
         "ended_at": _("Ended at"),

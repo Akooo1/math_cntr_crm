@@ -239,6 +239,8 @@ def billing_cases(o) -> dict[str, list[Case]]:
             two("billing:payment", "/tolovlar/{}/", "payment", fin, fin_other),
             two("billing:receipt", "/tolovlar/{}/chek/", "payment", fin, fin_other),
             two("billing:reverse", "/tolovlar/{}/bekor-qilish/", "payment", director, director),
+            # The owner's "delete completely" (§30): every Direktor while nobody is the Ega.
+            two("billing:payment_delete", "/tolovlar/{}/ochirish/", "payment", director, director),
             two("billing:refund", "/hisob/{}/pul-qaytarish/", "student", director, director),
             # Only for a group the student left with money to return; these are still
             # studying, so 404 for the roles that may refund (tests/test_leave_refund.py).
