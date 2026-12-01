@@ -66,7 +66,7 @@
           <div><p class="font-medium {% if d.cancelled_at %}text-slate-500 line-through{% endif %}">{{ d.discount_type.name }} · {{ d.enrollment.group.name }}</p>
             <p class="text-slate-500">{{ d.valid_from|sana }} — {{ d.valid_to|sana|default:"…" }}{% if d.reason %} · {{ d.reason }}{% endif %}</p>
             {% if d.cancelled_at %}<p class="text-rose-700">{% translate "Cancelled" %} · {{ d.cancelled_at|sana }}{% if d.cancel_reason %} · {{ d.cancel_reason }}{% endif %}</p>{% endif %}</div>
-          {% if not d.cancelled_at and not d.valid_to and user|can:"billing.discount.assign" %}<a class="btn-ghost text-rose-700" href="{% url 'billing:discount_end' d.pk %}">{% translate "End" %}</a>{% endif %}
+          {% if not d.cancelled_at and user|can:"billing.discount.assign" and not d.valid_to or not d.cancelled_at and user|can:"billing.discount.assign" and d.valid_to >= ctx.today %}<a class="btn-ghost text-rose-700" href="{% url 'billing:discount_end' d.pk %}">{% translate "End" %}</a>{% endif %}
         </li>
       {% empty %}<li class="py-2 text-sm text-slate-500">{% translate "No discounts." %}</li>{% endfor %}
     </ul>

@@ -169,3 +169,14 @@ def test_a_zero_charge_can_be_corrected_back_up(director, admin_a, student, enro
     assert resp.status_code == 302 and net(nov) == full
     oct_ = month(enrolled, 10)
     assert selectors.balance(student.pk) == -net(oct_)  # avans paid the oldest debt first
+
+
+def test_end_button_while_end_date_is_ahead(director, student, enrolled, login, clock):
+    """A discount given with a far end date can still be ended earlier."""
+    d = assign(director, enrolled, percent(bp=1000), valid_to=D(2027, 6, 30))
+    page = login(director).get(f"/oquvchilar/{student.pk}/").content.decode()
+    assert f"/chegirmalar/{d.pk}/tugatish/" in page
+    services.discounts.end(actor=director, assignment=d, valid_to=TODAY)
+    clock.move_to("2026-11-17 09:00+05:00")
+    page = login(director).get(f"/oquvchilar/{student.pk}/").content.decode()
+    assert f"/chegirmalar/{d.pk}/tugatish/" not in page  # already over
