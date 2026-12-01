@@ -206,6 +206,7 @@ Inside a module:
 | Full (fill a course's unpaid amount) / by course (receipt) | To'liq / Kurslar bo'yicha |
 | For your information (warnings) / I've read it / read by | Ma'lumot uchun / Tanishdim / Tanishdi |
 | Delete completely (owner, a payment) / deleted | Butunlay o'chirish / O'chirilgan |
+| Money in the Kassa / cash in / cash out / left (Kassa page) | Kassadagi pul / Kirim / Chiqim / Qoldiq |
 
 Add new terms here before using them in the UI.
 

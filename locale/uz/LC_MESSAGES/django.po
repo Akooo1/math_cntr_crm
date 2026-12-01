@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:12+0500\n"
+"POT-Creation-Date: 2026-12-01 13:31+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -1127,15 +1127,27 @@ msgstr "Keyingi kun"
 msgid "Days not closed yet:"
 msgstr "Hali yopilmagan kunlar:"
 
-msgid "Totals by payment method"
-msgstr "To'lov usullari bo'yicha jami"
-
 #, python-format
 msgid "Closed by %(who)s, %(at)s"
 msgstr "Yopgan: %(who)s, %(at)s"
 
-msgid "Total"
-msgstr "Jami"
+msgid "Money in the Kassa"
+msgstr "Kassadagi pul"
+
+msgid "Cash in"
+msgstr "Kirim"
+
+msgid "Cash out"
+msgstr "Chiqim"
+
+msgid "Show by payment method"
+msgstr "To'lov usullari bo'yicha ko'rish"
+
+msgid "Hide"
+msgstr "Yashirish"
+
+msgid "Remaining in the Kassa"
+msgstr "Qoldiq"
 
 msgid "By source"
 msgstr "Manbalar bo'yicha"
@@ -1207,6 +1219,9 @@ msgstr "Kechikish (kun)"
 
 msgid "Last payment"
 msgstr "Oxirgi to'lov"
+
+msgid "Total"
+msgstr "Jami"
 
 msgid "Confirm the discount"
 msgstr "Chegirmani tasdiqlash"
