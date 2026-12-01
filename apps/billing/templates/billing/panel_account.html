@@ -40,7 +40,7 @@
           {% if c.amount != c.net_row.net or c.discounts.all or c.adjustments.all %}<p>{% translate "Amount" %} {{ c.amount|som }}{% if c.suggested_amount is not None and c.suggested_amount != c.amount %} ({% blocktranslate with s=c.suggested_amount|som %}suggested {{ s }}{% endblocktranslate %}: {{ c.override_reason }}){% endif %}</p>{% endif %}
           {% for d in c.discounts.all %}<p class="text-emerald-700">{{ d.name_snapshot }}: −{{ d.amount|som }}</p>{% endfor %}
           {% for adj in c.adjustments.all %}<p>{{ adj.get_kind_display }}: {% if adj.amount > 0 %}+{% endif %}{{ adj.amount|som }}{% if adj.reason %} — {{ adj.reason }}{% endif %} ({{ adj.created_at|sana }}{% if adj.created_by %}, {{ adj.created_by.full_name }}{% endif %})</p>{% endfor %}
-          {% if user|can:"billing.reverse" and c.net_row.net > 0 %}<a class="link inline-flex min-h-8 items-center" href="{% url 'billing:charge_correct' c.pk %}">{% translate "Correct" %}</a>{% endif %}
+          {% if user|can:"billing.reverse" %}<a class="link inline-flex min-h-8 items-center" href="{% url 'billing:charge_correct' c.pk %}">{% translate "Correct" %}</a>{% endif %}
         </div>
       </li>
     {% empty %}<li class="py-2 text-sm text-slate-500">{% translate "No charges yet." %}</li>{% endfor %}

@@ -148,3 +148,24 @@ def test_cancelled_discount_never_applies(admin_a, enrolled, clock):
     clock.move_to("2026-12-01 09:00+05:00")
     services.monthly.generate_monthly_charges()
     assert net(month(enrolled, 12)) == 450_000
+
+
+def test_a_zero_charge_can_be_corrected_back_up(director, admin_a, student, enrolled, cash, login):
+    """A 100% discount brought December to 0 by mistake: the Direktor's "Tuzatish" is on the
+    zero charge too, raises it back, and the student's avans pays it."""
+    nov = month(enrolled, 11)
+    full = net(nov)
+    assign(admin_a, enrolled, percent(name="Direktor chegirmasi", bp=10_000))
+    assert net(nov) == 0
+    services.payments.record_payment(
+        actor=admin_a, student=student, amount=full, method=cash, paid_on=TODAY
+    )
+    c = login(director)
+    page = c.get(f"/oquvchilar/{student.pk}/").content.decode()
+    assert f"/hisoblangan/{nov.pk}/tuzatish/" in page
+    resp = c.post(
+        f"/hisoblangan/{nov.pk}/tuzatish/", {"new_net": str(full), "reason": "Chegirma xato"}
+    )
+    assert resp.status_code == 302 and net(nov) == full
+    oct_ = month(enrolled, 10)
+    assert selectors.balance(student.pk) == -net(oct_)  # avans paid the oldest debt first
