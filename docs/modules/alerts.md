@@ -38,3 +38,11 @@ warnings to the manager's staff chat after commit (message kind `alert`).
 ## Closing with a note (SPEC §26.3)
 
 `alerts_task.close_note`: a person closing a task writes what they did (required); undo clears it. "Ochiq / Yopildi" on the list shows closed tasks with the note.
+
+
+## The note goes on (SPEC §29)
+
+A person-closed missed-lessons warning appears under "Ma'lumot uchun" for the group's teacher
+and every Direktor (`selectors.info_for`), who press "Tanishdim" (`alerts_task_ack`). Event
+`AbsenceHandled` (`alerts.absence_handled`, not in the outbox): the telegram module sends the
+note to the Direktors' staff chats after commit.

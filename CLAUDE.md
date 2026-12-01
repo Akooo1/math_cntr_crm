@@ -5,7 +5,7 @@ Read `docs/HANDOFF.md` first (current state, what waits for the owner, how we wo
 ## Project status
 
 - Module 1 (CRM + students + billing), built in phases 0–5. Each phase ends with a stop: report what was built, how to run it and what to check, then **wait for the owner's approval** before starting the next phase.
-- Current phase: **§19–§28 released to `main`; on the work branch, not on `main`: the discount "Bekor qilish" button removed (owner's request), only "Tugatish" stays.** Waiting for the owner's "main". Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
+- Current phase: **§19–§28 released to `main`; on the work branch, not on `main`: the discount "Bekor qilish" button removed (§28 note) and §29 (a handled missed-lessons warning goes to the teacher and the Direktor, "Tanishdim").** Waiting for the owner's "main". Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
 
 ## Ask the owner before
 
@@ -204,6 +204,7 @@ Inside a module:
 | What was done (closing a task) | Nima qilindi |
 | Which course is it for (payment) / oldest debt first | Qaysi kurs uchun / Eng eski qarzdan |
 | Full (fill a course's unpaid amount) / by course (receipt) | To'liq / Kurslar bo'yicha |
+| For your information (warnings) / I've read it / read by | Ma'lumot uchun / Tanishdim / Tanishdi |
 
 Add new terms here before using them in the UI.
 

@@ -1730,3 +1730,23 @@ month kept it, and nothing went back up. Owner's decisions:
 - New charges never get a cancelled discount (`ledger.assignments_on`). Audit:
   `billing.discount.end` plus `billing.charge.adjust` per charge (and `billing.discount.cancel`
   for the cancels of 30.11.2026).
+
+---
+
+## 29. Missed-lessons warnings: the note goes to the teacher and the Direktor (owner's request)
+
+Owner's decisions (01.12.2026):
+
+- When a person closes a missed-lessons warning with "Nima qilindi?" (what the parent said),
+  it goes to the student's group's teacher (the teacher now) and every Direktor, not to the
+  person who closed it. Warnings that close by themselves (the student came) are not sent.
+- In the app: Ogohlantirishlar → "Ma'lumot uchun" (unread first, with a counter there and on
+  the Bosh sahifa tile). Each item: student, group, the note, who closed it and when, and a
+  "Tanishdim" button. The Direktor also gets the note in Telegram at once (staff chat,
+  if connected); teachers get it in the app only.
+- "Tanishdim" is stored in `alerts_task_ack` (task, user, acked_at; once per person). The
+  closed list shows "Tanishdi: <names, time>" so the administrator and the Direktor see who
+  has read it. Reopening the warning (undo) clears the note and its read marks.
+- Selectors: `alerts.selectors.info_for(user)` (recipients), `info_list`, `info_unread`;
+  service `alerts.services.ack`; event `alerts.absence_handled` → telegram handler.
+  URL `/ogohlantirishlar/<id>/tanishdim/` (teacher of the group and Direktor; others 404).

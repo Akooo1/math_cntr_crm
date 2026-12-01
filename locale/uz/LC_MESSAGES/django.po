@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 07:33+0500\n"
+"POT-Creation-Date: 2026-12-01 10:55+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -150,6 +150,18 @@ msgstr "Nima qilindi"
 msgid "Warning"
 msgstr "Ogohlantirish"
 
+msgid "Who"
+msgstr "Kim"
+
+msgid "Read at"
+msgstr "Tanishgan vaqt"
+
+msgid "Read mark"
+msgstr "Tanishuv belgisi"
+
+msgid "Read marks"
+msgstr "Tanishuv belgilari"
+
 msgid "See and close warnings"
 msgstr "Ogohlantirishlarni ko'rish va yopish"
 
@@ -228,6 +240,9 @@ msgstr "Ochiq"
 msgid "Closed"
 msgstr "Yopildi"
 
+msgid "For your information"
+msgstr "Ma'lumot uchun"
+
 #, python-format
 msgid "Missed %(n)s lesson in a row"
 msgid_plural "Missed %(n)s lessons in a row"
@@ -253,8 +268,24 @@ msgstr "Yangi lid bilan hali bog'lanilmagan"
 msgid "Should have been contacted by %(d)s"
 msgstr "%(d)s gacha bog'lanish kerak edi"
 
+msgid "Read"
+msgstr "Tanishdi"
+
 msgid "Call"
 msgstr "Qo'ng'iroq"
+
+msgid "I've read it"
+msgstr "Tanishdim"
+
+msgid "Nothing to read"
+msgstr "Yangi ma'lumot yo'q"
+
+msgid ""
+"When an administrator handles a missed-lessons warning, what the parent said "
+"appears here for the teacher and the Direktor."
+msgstr ""
+"Administrator darsga kelmaganlik ogohlantirishini yopganda, ota-ona nima "
+"deganini o'qituvchi va Direktor shu yerda ko'radi."
 
 msgid "Nothing closed yet"
 msgstr "Hali yopilgan vazifa yo'q"
@@ -4436,6 +4467,14 @@ msgid "New lead not contacted yet: %(name)s, %(phone)s. Please call now."
 msgstr ""
 "Yangi lid bilan hali bog'lanilmagan: %(name)s, %(phone)s. Iltimos, hozir "
 "qo'ng'iroq qiling."
+
+#, python-format
+msgid ""
+"Missed lessons: %(student)s (%(group)s).\n"
+"%(who)s: %(note)s"
+msgstr ""
+"Darsga kelmadi: %(student)s (%(group)s).\n"
+"%(who)s: %(note)s"
 
 msgid "Telegram chat"
 msgstr "Telegram chat"
