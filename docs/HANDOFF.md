@@ -3,23 +3,25 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (01.12.2026)
+## State (02.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§30, released 01.12.2026.
+  REAL data). `main` = SPEC §1–§30 plus small fixes (Kassa "Kassadagi pul" tile, "Tugatish" for a
+  future end date, "Tuzatish" on charges at 0), released 02.12.2026.
 - The last work branch was `claude/tender-einstein-hnyvxq` (now equal to `main`). New sessions
   get their own branch name: start it from `main`.
-- Open idea, not built: November's remaining payments 100% to teachers (SPEC none yet); four
-  questions to the owner are unanswered.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
 
 ## Waiting for the owner
 
-1. After the 28.11 release: the owner makes themselves Ega (Sozlamalar → Foydalanuvchilar →
-   own row → Ega). Until then every Direktor manages users.
-2. Online demo with fake data: the owner decided it isn't needed. Don't build it.
+Nothing open. Noted decisions:
+- Nobody is the Ega yet (owner's choice for now): every Direktor manages users and may delete
+  payments (§30). The owner can set it in Sozlamalar → Foydalanuvchilar → own row → Ega.
+- Online demo with fake data: not needed. Don't build it.
+- Dropped ideas (owner said no need): November payments 100% to teachers; a Bosh sahifa
+  warning when the monthly charges were not created.
 
 ## How we work (the owner's standing rules)
 
@@ -43,6 +45,13 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 3. `git push origin HEAD:main` only as a fast-forward.
 
 ## Environment notes (cloud sessions)
+
+- Fresh container: `service postgresql start`; if the `mm` role is missing:
+  `sudo -u postgres psql -c "CREATE ROLE mm LOGIN SUPERUSER PASSWORD 'mm';" -c "CREATE DATABASE matematika OWNER mm;"`;
+  `apt-get install -y gettext` (for compilemessages); `uv sync`; `npm ci`.
+- The environment holds API keys (proxy-injected, never in code): Azure Speech
+  (`eastus.tts.speech.microsoft.com`) and ElevenLabs (`api.elevenlabs.io`), used only for the
+  promo video (not part of the app).
 
 - Postgres sometimes stops: `service postgresql start` (user/password `mm`/`mm`).
 - Translations: after `scripts/i18n.sh`, fill empty `msgstr` in
