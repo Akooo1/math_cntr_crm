@@ -3,23 +3,21 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (02.12.2026)
+## State (02.12.2026, after the §31 release)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§30 plus small fixes (Kassa "Kassadagi pul" tile, "Tugatish" for a
-  future end date, "Tuzatish" on charges at 0), released 02.12.2026.
-- Current work branch: `claude/loving-maxwell-zpttv5` (from `main`, 02.12.2026): SPEC §31 (bot
-  messages for chosen staff, Telegram on the Profil page) built and tested, **not on `main`**;
-  waits for the owner's "main". New sessions get their own branch name: start it from `main`.
+  REAL data). `main` = SPEC §1–§31, §31 released 02.12.2026 (no migrations).
+- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
+  get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
 
 ## Waiting for the owner
 
-1. SPEC §31 on the branch: owner checks, then writes "main" (run the release checklist first).
-   After release: the Direktor ticks the rights per person in Sozlamalar → Foydalanuvchilar,
-   and each person connects on their Profil page.
+1. §31 is live: the Direktor ticks "Telegramda ertalabki hisobot" / "Darsga kelmaganlar: nima
+   qilindi" per person in Sozlamalar → Foydalanuvchilar; each person connects on their Profil
+   page. First real check with Telegram is on the live site (the sandbox can't reach it).
 
 Noted decisions:
 - Nobody is the Ega yet (owner's choice for now): every Direktor manages users and may delete
