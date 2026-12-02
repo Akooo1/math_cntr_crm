@@ -8,8 +8,8 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
   REAL data). `main` = SPEC §1–§30 plus small fixes (Kassa "Kassadagi pul" tile, "Tugatish" for a
   future end date, "Tuzatish" on charges at 0), released 02.12.2026.
-- The last work branch was `claude/tender-einstein-hnyvxq` (now equal to `main`). New sessions
-  get their own branch name: start it from `main`.
+- Current work branch: `claude/loving-maxwell-zpttv5` (started from `main` on 02.12.2026; nothing
+  new on it yet). New sessions get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
@@ -48,7 +48,9 @@ Nothing open. Noted decisions:
 
 - Fresh container: `service postgresql start`; if the `mm` role is missing:
   `sudo -u postgres psql -c "CREATE ROLE mm LOGIN SUPERUSER PASSWORD 'mm';" -c "CREATE DATABASE matematika OWNER mm;"`;
-  `apt-get install -y gettext` (for compilemessages); `uv sync`; `npm ci`.
+  `apt-get update && apt-get install -y gettext` (for compilemessages); `uv sync`; `npm ci`;
+  `uv run python manage.py compilemessages -l uz` (the `.mo` file is git-ignored; without it
+  the Uzbek-text tests fail).
 - The environment holds API keys (proxy-injected, never in code): Azure Speech
   (`eastus.tts.speech.microsoft.com`) and ElevenLabs (`api.elevenlabs.io`), used only for the
   promo video (not part of the app).
