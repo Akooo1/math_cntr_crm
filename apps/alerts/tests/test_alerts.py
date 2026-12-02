@@ -330,3 +330,77 @@ class TestAbsenceNoteForTeacherAndDirector:
     def test_dashboard_counts_it(self, lessons, admin_a, teacher_a, login):
         self.handled(lessons, admin_a)
         assert "Ma'lumot uchun" in page_text(login(teacher_a).get("/"))
+
+
+def _grant(user, code, by):
+    from apps.settings.models import UserPermissionGrant
+
+    UserPermissionGrant.objects.create(user=user, code=code, granted_by=by)
+    return type(user).objects.get(pk=user.pk)  # fresh: grants are cached on the object
+
+
+def _staff_chat(chat_id, user):
+    return Chat.objects.create(
+        chat_id=chat_id,
+        kind=Chat.Kind.STAFF,
+        user=user,
+        connected_at=dt.datetime(2026, 11, 1, tzinfo=dt.UTC),
+    )
+
+
+class TestAbsenceNoteForChosenPeople:
+    """SPEC §31: the Direktor gives "Darsga kelmaganlar: nima qilindi" to individual people;
+    they get the note in the app and in Telegram, only for their own branches."""
+
+    handled = TestAbsenceNoteForTeacherAndDirector.handled
+
+    def test_in_the_app_for_the_branch(
+        self, lessons, admin_a, manager_a, director, branch_b, login
+    ):
+        from apps.core.roles import Role
+        from tests.factories import UserFactory
+
+        admin_b = UserFactory(role=Role.BRANCH_ADMIN, branches=[branch_b])
+        manager = _grant(manager_a, "alerts.absence_notes", director)
+        other = _grant(admin_b, "alerts.absence_notes", director)
+        task = self.handled(lessons, admin_a)
+        assert list(selectors.info_for(manager)) == [task]
+        assert not selectors.info_for(other).exists()  # another branch
+        c = login(manager)
+        page = page_text(c.get("/ogohlantirishlar/?holat=malumot"))
+        assert "Onasi: kasal edi, dushanba keladi" in page
+        assert c.post(f"/ogohlantirishlar/{task.pk}/tanishdim/").status_code == 302
+        assert login(other).post(f"/ogohlantirishlar/{task.pk}/tanishdim/").status_code == 404
+
+    def test_without_the_right_nothing_changes(self, lessons, admin_a, manager_a):
+        self.handled(lessons, admin_a)
+        assert not selectors.info_for(manager_a).exists()
+
+    def test_telegram_goes_to_everyone_chosen_in_the_branch(
+        self, lessons, admin_a, manager_a, teacher_a, director, branch_b, settings
+    ):
+        from apps.core.roles import Role
+        from tests.factories import UserFactory
+
+        settings.TELEGRAM_BOT_TOKEN = "123:TEST"
+        fake = FakeTelegram()
+        tg.set_client(fake)
+        try:
+            admin_b = UserFactory(role=Role.BRANCH_ADMIN, branches=[branch_b])
+            _grant(manager_a, "alerts.absence_notes", director)
+            _grant(admin_b, "alerts.absence_notes", director)
+            _grant(admin_a, "alerts.absence_notes", director)  # she closes it herself
+            for chat_id, user in (
+                (71, director),
+                (72, manager_a),
+                (73, admin_b),
+                (74, teacher_a),
+                (75, admin_a),
+            ):
+                _staff_chat(chat_id, user)
+            with django_capture_on_commit():
+                self.handled(lessons, admin_a, note="Otasi bilan gaplashdim")
+            assert sorted(chat for chat, _text in fake.sent) == [71, 72]
+            assert all("Otasi bilan gaplashdim" in text for _chat, text in fake.sent)
+        finally:
+            tg.set_client(None)

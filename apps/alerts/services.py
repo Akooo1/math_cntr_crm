@@ -246,7 +246,8 @@ def reopen(*, actor, task: Task) -> Task:
 
 
 def ack(*, actor, task: Task) -> TaskAck:
-    """ "Tanishdim": the student's teacher or a Direktor read how the warning was handled."""
+    """ "Tanishdim": the student's teacher, a Direktor or someone given `alerts.absence_notes`
+    read how the warning was handled."""
     from .selectors import info_for
 
     if not has_perm(actor, "alerts.view") or not info_for(actor).filter(pk=task.pk).exists():

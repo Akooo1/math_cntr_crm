@@ -6,8 +6,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core import listing
-from apps.core.permissions import perm_required
-from apps.core.roles import Role
+from apps.core.permissions import has_perm, perm_required
 from apps.core.ui import undo_message
 
 from . import selectors, services
@@ -47,7 +46,7 @@ def task_list(request):
             "closed": closed,
             "info": info,
             "info_unread": selectors.info_unread(request.user, request.branch_filter),
-            "can_info": request.user.role == Role.DIRECTOR
+            "can_info": has_perm(request.user, "alerts.absence_notes")
             or selectors.info_for(request.user).exists(),
             "chips": [
                 ("", _("All"), counts["total"]),
@@ -85,7 +84,8 @@ def reopen(request, pk):
 @perm_required("alerts.view")
 @require_POST
 def ack(request, pk):
-    """ "Tanishdim" on a handled missed-lessons warning (teacher or Direktor)."""
+    """ "Tanishdim" on a handled missed-lessons warning (teacher, Direktor, or someone given
+    `alerts.absence_notes`)."""
     from django.http import Http404
 
     task = selectors.info_for(request.user).filter(pk=pk).first()

@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 
 from apps.billing import selectors as billing_selectors
 from apps.core import dates, money, phone
-from apps.core.permissions import require_perm
+from apps.core.permissions import accessible_branch_ids, has_perm, require_perm
 from apps.core.roles import Role
 from apps.core.system_settings import get_setting
 from apps.settings.selectors import receipt_details
@@ -122,11 +122,25 @@ def send_debt_reminders(*, force_actor=None) -> dict:
     return result
 
 
-def summary_text(director, day: dt.date) -> str:
-    board = staff_selectors.board(director, day)
+def _summary_rows(user, day: dt.date) -> list[dict]:
+    """The staff board for one recipient. A Direktor reads it with their own scope; someone
+    the Direktor gave the morning summary to sees the people of their own branches only
+    (read with the Direktor's scope, as every scheduled job does)."""
+    if has_perm(user, "staff.attendance.view"):
+        return staff_selectors.board(user, day)["rows"]
+    reader = _director()
+    ids = accessible_branch_ids(user)
+    if reader is None or not ids:
+        return []
+    return [
+        r for r in staff_selectors.board(reader, day)["rows"] if set(r["user"].branch_ids) & ids
+    ]
+
+
+def summary_text(user, day: dt.date) -> str:
     now = timezone.localtime(dates.now())
     on_time, late, missing, later = [], [], [], 0
-    for r in board["rows"]:
+    for r in _summary_rows(user, day):
         c, s = r["checkin"], r["schedule"]
         if r["status"] == "late":
             late.append(
@@ -162,17 +176,21 @@ def summary_text(director, day: dt.date) -> str:
     return "\n".join(lines)
 
 
-def _director_chats():
-    return Chat.objects.filter(
-        kind=Chat.Kind.STAFF, is_active=True, user__role=Role.DIRECTOR, user__is_active=True
+def staff_chats_with(code: str):
+    """Connected staff chats whose person holds `code` (by role or given by the Direktor)."""
+    chats = Chat.objects.filter(
+        kind=Chat.Kind.STAFF, is_active=True, user__is_active=True
     ).select_related("user")
+    return [c for c in chats if has_perm(c.user, code)]
 
 
 def send_morning_summary(*, force_actor=None) -> dict:
+    """09:30 (cron) to everyone with `telegram.morning_summary`: the Direktors and the people
+    the Direktor gave it to (SPEC §15, §31)."""
     if force_actor is not None:
         require_perm(force_actor, "telegram.manage")
     result = {"sent": 0, "failed": 0}
-    for chat in _director_chats():
+    for chat in staff_chats_with("telegram.morning_summary"):
         msg = deliver(chat, Message.Kind.SUMMARY, summary_text(chat.user, dates.today()))
         result["sent" if msg.status == Message.Status.SENT else "failed"] += 1
     return result

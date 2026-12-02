@@ -11,7 +11,7 @@ repeats).
 | What | Where | When |
 |---|---|---|
 | Polling bot: /start, phone sharing, /stop, staff links | container `bot`: `manage.py telegram_bot` | always |
-| Morning summary to the Direktor | cron: `manage.py telegram_send summary` | 09:30 |
+| Morning summary to everyone with `telegram.morning_summary` | cron: `manage.py telegram_send summary` | 09:30 |
 | Debt reminders to parents | cron: `manage.py telegram_send debts` | 10:00 |
 
 Without `TELEGRAM_BOT_TOKEN` the bot container idles and nothing is sent.
@@ -20,8 +20,10 @@ Without `TELEGRAM_BOT_TOKEN` the bot container idles and nothing is sent.
 - Parents: /start → "Telefon raqamni yuborish" button. Only the person's own number is
   accepted (`contact.user_id == from.id`); it's matched against students' parent, own and
   extra phones (`students.selectors.find_by_phones`).
-- Direktor: Sozlamalar → Telegram → "Telegramimni ulash": `t.me/<bot>?start=<user>_<hmac>`,
-  valid today and tomorrow (`services.linking.link_token`).
+- Staff (every user): Profil → "Mening Telegramim" → "Telegramimni ulash" (the Direktor also
+  in Sozlamalar → Telegram): `t.me/<bot>?start=<user>_<hmac>`, valid today and tomorrow
+  (`services.linking.link_token`). The Profil panel (`core.registry.ProfilePanel`) lists what
+  the bot sends that person (`selectors.bot_messages_for`).
 
 ## Messages to parents
 `telegram_template` holds ready messages; `/ota-onalarga-xabar/` sends one to the
@@ -35,6 +37,7 @@ of one student (link on the student profile). `services.parents.render()` fills
 | `telegram.manage` | Direktor |
 | `telegram.view` | Direktor, Filial administratori (student profile badge) |
 | `telegram.send` | Direktor (messages to parents from templates) |
+| `telegram.morning_summary` | Direktor; grantable per person (SPEC §31) |
 
 ## Settings
 `telegram.debt_reminders` (0 = off), `telegram.debt_min_days` (3),
@@ -57,3 +60,15 @@ parent connects, on /start and on any unknown text from a connected parent.
 
 `handlers.py` subscribes to `alerts.created`: a lead that was not contacted in time is sent to
 its manager's staff chat after commit (message kind `alert`; setting `alerts.lead_telegram`).
+
+## Who gets staff messages (SPEC §31)
+
+| Message | Goes to |
+|---|---|
+| Morning summary | staff chats with `telegram.morning_summary`; a non-Direktor sees only their branches' staff |
+| Missed lessons: what was done | staff chats with `alerts.absence_notes` whose branches include the warning's (not the closer) |
+| Lead not contacted | the lead's manager (`alerts.lead_telegram`) |
+| Database backup | Direktors only (`services.backup`) |
+
+`services.sending.staff_chats_with(code)` picks the connected staff chats by right.
+

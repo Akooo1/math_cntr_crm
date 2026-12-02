@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 13:31+0500\n"
+"POT-Creation-Date: 2026-12-02 09:49+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -165,6 +165,9 @@ msgstr "Tanishuv belgilari"
 msgid "See and close warnings"
 msgstr "Ogohlantirishlarni ko'rish va yopish"
 
+msgid "Missed lessons: what was done (in the app and in Telegram)"
+msgstr "Darsga kelmaganlar: nima qilindi (ilovada va Telegramda)"
+
 msgid "Warning: missed lessons in a row"
 msgstr "Ogohlantirish: ketma-ket qoldirilgan darslar"
 
@@ -282,10 +285,11 @@ msgstr "Yangi ma'lumot yo'q"
 
 msgid ""
 "When an administrator handles a missed-lessons warning, what the parent said "
-"appears here for the teacher and the Direktor."
+"appears here for the teacher, the Direktor and the people the Direktor chose."
 msgstr ""
-"Administrator darsga kelmaganlik ogohlantirishini yopganda, ota-ona nima "
-"deganini o'qituvchi va Direktor shu yerda ko'radi."
+"Administrator darsga kelmaganlar haqidagi ogohlantirishni yopganda, ota-ona "
+"nima degani shu yerda o'qituvchi, Direktor va Direktor tanlagan xodimlar "
+"uchun chiqadi."
 
 msgid "Nothing closed yet"
 msgstr "Hali yopilgan vazifa yo'q"
@@ -4610,6 +4614,9 @@ msgstr "Telegram ulanishlarini ko'rish"
 msgid "Send messages to parents"
 msgstr "Ota-onalarga xabar yuborish"
 
+msgid "Morning summary in Telegram"
+msgstr "Telegramda ertalabki hisobot"
+
 msgid "Debt reminders in Telegram"
 msgstr "Telegramda qarz eslatmalari"
 
@@ -4656,6 +4663,15 @@ msgstr "Xabar shablonlari"
 
 msgid "Ready messages to parents, e.g. \"Farzandingiz darsga kelmadi\"."
 msgstr "Ota-onalarga tayyor xabarlar, masalan \"Farzandingiz darsga kelmadi\"."
+
+msgid "Morning summary at 09:30 (staff attendance)"
+msgstr "Ertalabki hisobot soat 09:30 da (xodimlar davomati)"
+
+msgid "Missed lessons: what was done"
+msgstr "Darsga kelmaganlar: nima qilindi"
+
+msgid "Your new leads not contacted in time"
+msgstr "O'z vaqtida bog'lanilmagan yangi lidlaringiz"
 
 msgid "before an update"
 msgstr "yangilanishdan oldin"
@@ -4707,10 +4723,9 @@ msgid ""
 msgstr ""
 "Balans, davomat, to'lovlar va dars jadvalini pastdagi menyudan ko'ring."
 
-msgid "This link has expired. Open a new one in Sozlamalar → Telegram."
+msgid "This link has expired. Open a new one on your Profile page in the app."
 msgstr ""
-"Bu havolaning muddati o'tgan. Sozlamalar → Telegram bo'limidan yangisini "
-"oching."
+"Havolaning muddati tugagan. Ilovadagi Profil sahifangizdan yangisini oching."
 
 #, python-format
 msgid "Connected, %(name)s. Reports will come here. Send /stop to disconnect."
@@ -4818,6 +4833,31 @@ msgstr "Ishi bugun keyinroq boshlanadi: %(n)s"
 msgid "Test message from %(name)s."
 msgstr "%(name)s dan sinov xabari."
 
+msgid "My Telegram"
+msgstr "Mening Telegramim"
+
+#, python-format
+msgid "Connected: %(n)s."
+msgstr "Ulangan: %(n)s."
+
+msgid "Send /stop to the bot to disconnect."
+msgstr "Uzish uchun botga /stop yuboring."
+
+msgid "Connect my Telegram"
+msgstr "Telegramimni ulash"
+
+msgid "The link works for a day. Open it on the phone where your Telegram is."
+msgstr "Havola bir kun ishlaydi. Uni Telegramingiz bor telefonda oching."
+
+msgid "The bot sends you:"
+msgstr "Bot sizga yuboradi:"
+
+msgid ""
+"The bot sends you nothing yet. The Direktor chooses who gets which messages."
+msgstr ""
+"Bot sizga hozircha hech narsa yubormaydi. Kim qaysi xabarni olishini "
+"Direktor tanlaydi."
+
 msgid "Telegram"
 msgstr "Telegram"
 
@@ -4911,18 +4951,9 @@ msgstr ""
 "tugmasini bosadi. Bu havolani ota-onalarga guruh chatlarida yoki chekda "
 "bering."
 
-msgid "My Telegram"
-msgstr "Mening Telegramim"
-
 #, python-format
 msgid "Connected: %(n)s. The morning summary comes here at 09:30."
 msgstr "Ulangan: %(n)s. Ertalabki hisobot soat 09:30 da shu yerga keladi."
-
-msgid "Connect my Telegram"
-msgstr "Telegramimni ulash"
-
-msgid "The link works for a day. Open it on the phone where your Telegram is."
-msgstr "Havola bir kun ishlaydi. Uni Telegramingiz bor telefonda oching."
 
 msgid "Available when the bot is on."
 msgstr "Bot ishlaganda mavjud bo'ladi."
@@ -4952,6 +4983,18 @@ msgstr[1] "%(n)s ota-ona ulangan"
 
 msgid "None yet."
 msgstr "Hali yo'q."
+
+msgid "Gets nothing yet"
+msgstr "Hozircha hech narsa olmaydi"
+
+msgid ""
+"Each person connects their own Telegram on their Profile page. Who gets the "
+"morning summary and the missed-lessons notes: give it in Users → the person "
+"→ Extra permissions."
+msgstr ""
+"Har bir xodim o'z Telegramini Profil sahifasida ulaydi. Ertalabki hisobot va "
+"darsga kelmaganlar haqidagi xabarlarni kim olishi: Foydalanuvchilar → xodim "
+"→ Qo'shimcha ruxsatlar."
 
 msgid "Recent messages"
 msgstr "So'nggi xabarlar"

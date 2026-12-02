@@ -29,12 +29,14 @@ def edit(client, user, branch, perms):
     )
 
 
-def test_only_store_and_import_rights_are_grantable():
+def test_only_store_import_and_bot_message_rights_are_grantable():
     assert {p.code for p in grantable_permissions()} == {
         "store.catalog.manage",
         "store.stock.receive",
         "store.stock.correct",
         "import.run",
+        "telegram.morning_summary",
+        "alerts.absence_notes",
     }
 
 

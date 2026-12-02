@@ -8,6 +8,14 @@ from apps.core.system_settings import SettingDef, register_setting
 D, A, M, T = Role.DIRECTOR, Role.BRANCH_ADMIN, Role.SALES_MANAGER, Role.TEACHER
 
 register_permission("alerts.view", _("See and close warnings"), {D, A, M, T})
+# How a missed-lessons warning was handled ("Ma'lumot uchun" + Telegram, SPEC §29, §31): the
+# Direktor's; can be given to individual people in Sozlamalar -> Foydalanuvchilar.
+register_permission(
+    "alerts.absence_notes",
+    _("Missed lessons: what was done (in the app and in Telegram)"),
+    {D},
+    grantable=True,
+)
 
 registry.add_nav(
     NavItem(

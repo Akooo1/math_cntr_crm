@@ -57,6 +57,6 @@
     </ul>
     {% include "components/pagination.html" %}
   {% else %}
-    <div class="card">{% if info %}{% include "components/empty.html" with icon="check-circle" title=_("Nothing to read") text=_("When an administrator handles a missed-lessons warning, what the parent said appears here for the teacher and the Direktor.") %}{% elif closed %}{% include "components/empty.html" with icon="check-circle" title=_("Nothing closed yet") text=_("Tasks closed by people, with what they did, appear here.") %}{% else %}{% include "components/empty.html" with icon="check-circle" title=_("No warnings") text=_("Missed lessons, overdue debts and uncontacted leads appear here automatically.") %}{% endif %}</div>
+    <div class="card">{% if info %}{% include "components/empty.html" with icon="check-circle" title=_("Nothing to read") text=_("When an administrator handles a missed-lessons warning, what the parent said appears here for the teacher, the Direktor and the people the Direktor chose.") %}{% elif closed %}{% include "components/empty.html" with icon="check-circle" title=_("Nothing closed yet") text=_("Tasks closed by people, with what they did, appear here.") %}{% else %}{% include "components/empty.html" with icon="check-circle" title=_("No warnings") text=_("Missed lessons, overdue debts and uncontacted leads appear here automatically.") %}{% endif %}</div>
   {% endif %}
 {% endblock %}

@@ -43,10 +43,16 @@
           <li class="flex flex-wrap justify-between gap-2 py-2"><span>{{ p.chat.phone|telefon }}{% if p.chat.tg_name %} · {{ p.chat.tg_name }}{% endif %}</span><span class="text-slate-500">{% for s in p.students %}{{ s.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</span></li>
         {% empty %}<li class="py-2 text-slate-500">{% translate "None yet." %}</li>{% endfor %}
       </ul>
-      {% if staff %}
-        <p class="mb-2 mt-4 font-medium">{% translate "Staff" %}</p>
-        <ul class="divide-y divide-slate-100 text-sm">{% for c in staff %}<li class="flex justify-between gap-2 py-2"><span>{{ c.user.full_name }}</span><span class="text-slate-500">{{ c.tg_name }}</span></li>{% endfor %}</ul>
-      {% endif %}
+      <p class="mb-2 mt-4 font-medium">{% translate "Staff" %}</p>
+      <ul class="divide-y divide-slate-100 text-sm">
+        {% for s in staff %}
+          <li class="py-2">
+            <div class="flex flex-wrap justify-between gap-2"><span>{{ s.chat.user.full_name }}</span><span class="text-slate-500">{{ s.chat.tg_name }}</span></div>
+            <p class="text-slate-500">{% for g in s.gets %}{{ g }}{% if not forloop.last %} · {% endif %}{% empty %}{% translate "Gets nothing yet" %}{% endfor %}</p>
+          </li>
+        {% empty %}<li class="py-2 text-slate-500">{% translate "None yet." %}</li>{% endfor %}
+      </ul>
+      <p class="mt-2 text-xs text-slate-500">{% translate "Each person connects their own Telegram on their Profile page. Who gets the morning summary and the missed-lessons notes: give it in Users → the person → Extra permissions." %} <a class="link" href="{% url 'settings:section_list' 'foydalanuvchilar' %}">{% translate "Users" %}</a></p>
     </div>
 
     <div class="card p-4">

@@ -1777,3 +1777,31 @@ today made today's Kassa minus):
   three fields filled and nothing else changed, and only on an open cash day; every other
   UPDATE or DELETE is still refused. Migration 0013.
 - URL `/tolovlar/<id>/ochirish/`; a deleted payment's page is 404.
+
+---
+
+## 31. Bot messages for more people (owner's request)
+
+Owner's decisions (02.12.2026): the messages that came only to the Direktor's Telegram can go
+to other staff with a login, chosen one by one.
+
+- Two rights, the Direktor's by role and **given per person** in Sozlamalar → Foydalanuvchilar
+  → Qo'shimcha ruxsatlar (`grantable`, SPEC §22; no new table):
+  - `telegram.morning_summary` "Telegramda ertalabki hisobot": the 09:30 staff summary. A
+    chosen person sees only the staff of their own branches (read with the Direktor's scope,
+    then narrowed; they don't get the Xodimlar davomati page).
+  - `alerts.absence_notes` "Darsga kelmaganlar: nima qilindi (ilovada va Telegramda)": the
+    note of a handled missed-lessons warning (§29) in Ogohlantirishlar → "Ma'lumot uchun"
+    with "Tanishdim", and in Telegram at once, only for warnings of their own branches. The
+    group's teacher still gets it in the app without the right. The person who closed the
+    warning never gets their own note.
+- **The database backup stays Direktor-only** (it holds every student's, parent's and
+  payment's data); it is not grantable.
+- **Every user connects their own Telegram on the Profil page** ("Mening Telegramim" →
+  "Telegramimni ulash", the same one-day link as before), and the panel lists what the bot
+  sends them. Shown only while the bot is on. Before this only the Direktor could connect
+  (Sozlamalar → Telegram), so lead warnings (§19) never reached a sales manager.
+- Sozlamalar → Telegram lists each connected staff member with what they get.
+- Code: `core.registry.ProfilePanel` / `registry.add_profile_panel` (a block on the Profil
+  page, like dashboard widgets); `telegram.services.sending.staff_chats_with(code)`;
+  `telegram.selectors.bot_messages_for(user)`.

@@ -6,7 +6,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.middleware import client_ip
-from apps.core.permissions import login_required
+from apps.core.permissions import has_perm, login_required
+from apps.core.registry import registry
 
 from . import ratelimit, services
 from .forms import LoginForm, PasswordChangeForm
@@ -60,4 +61,11 @@ def password_change(request):
 
 @login_required
 def profile(request):
-    return render(request, "accounts/profile.html")
+    panels = []
+    for panel in sorted(registry.profile_panels.values(), key=lambda p: p.order):
+        if panel.permission and not has_perm(request.user, panel.permission):
+            continue
+        context = panel.context(request) if panel.context else {}
+        if context is not None:  # a panel returns None to stay hidden
+            panels.append({"template": panel.template, **context})
+    return render(request, "accounts/profile.html", {"panels": panels})

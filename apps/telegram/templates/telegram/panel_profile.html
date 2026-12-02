@@ -1,0 +1,17 @@
+<div class="space-y-3 p-5">
+  <p class="text-sm font-medium text-slate-700">{% translate "My Telegram" %}</p>
+  {% if panel.chat %}
+    <p class="text-sm text-emerald-800">{% blocktranslate with n=panel.chat.tg_name|default:panel.chat.chat_id %}Connected: {{ n }}.{% endblocktranslate %} <span class="text-slate-500">{% translate "Send /stop to the bot to disconnect." %}</span></p>
+  {% else %}
+    <a class="btn-primary w-full sm:w-auto" href="{{ panel.link }}" target="_blank" rel="noopener">{% icon "send" %}<span>{% translate "Connect my Telegram" %}</span></a>
+    <p class="text-xs text-slate-500">{% translate "The link works for a day. Open it on the phone where your Telegram is." %}</p>
+  {% endif %}
+  {% if panel.gets %}
+    <div class="text-sm">
+      <p class="text-slate-500">{% translate "The bot sends you:" %}</p>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5">{% for g in panel.gets %}<li>{{ g }}</li>{% endfor %}</ul>
+    </div>
+  {% else %}
+    <p class="text-sm text-slate-500">{% translate "The bot sends you nothing yet. The Direktor chooses who gets which messages." %}</p>
+  {% endif %}
+</div>

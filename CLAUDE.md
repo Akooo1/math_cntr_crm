@@ -227,7 +227,8 @@ Add new terms here before using them in the UI.
 - `core.audit.record(...)` / `core.audit.snapshot(obj)`; `core.crud.save_form` / `set_active`
   for audited reference-data writes.
 - `core.events.DomainEvent`, `publish`, `subscribe` (+ outbox).
-- `core.registry.registry.add_nav(NavItem(...))`, `.add_widget(DashboardWidget(...))`.
+- `core.registry.registry.add_nav(NavItem(...))`, `.add_widget(DashboardWidget(...))`,
+  `.add_profile_panel(ProfilePanel(...))` (a block on the Profil page; context returns None to hide).
 - `core.settings_panel.SettingsSection` + `register_section` — a new Sozlamalar page is a
   subclass registered in the module's `ready()`; see `apps/billing/sections.py`.
 - `core.system_settings.register_setting(SettingDef(...))` / `get_setting(key)` — typed

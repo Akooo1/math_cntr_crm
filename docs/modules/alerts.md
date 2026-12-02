@@ -46,3 +46,10 @@ A person-closed missed-lessons warning appears under "Ma'lumot uchun" for the gr
 and every Direktor (`selectors.info_for`), who press "Tanishdim" (`alerts_task_ack`). Event
 `AbsenceHandled` (`alerts.absence_handled`, not in the outbox): the telegram module sends the
 note to the Direktors' staff chats after commit.
+
+## Chosen people get the note too (SPEC §31)
+
+`alerts.absence_notes` (Direktor by role, grantable per person): `info_for` adds every handled
+missed-lessons warning of the person's branches; the telegram module sends the note to the
+staff chats of everyone with the right in that branch (not to the person who closed it).
+

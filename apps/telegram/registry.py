@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.audit_display import register_labels as register_audit_labels
 from apps.core.permissions import register_permission
-from apps.core.registry import NavItem, registry
+from apps.core.registry import NavItem, ProfilePanel, registry
 from apps.core.roles import Role
 from apps.core.settings_panel import register_section
 from apps.core.system_settings import SettingDef, register_setting
@@ -14,6 +14,10 @@ register_permission(
     "telegram.view", _("See Telegram connections"), {Role.DIRECTOR, Role.BRANCH_ADMIN}
 )
 register_permission("telegram.send", _("Send messages to parents"), {Role.DIRECTOR})
+# The 09:30 staff summary: the Direktor's; can be given to individual people (SPEC §31).
+register_permission(
+    "telegram.morning_summary", _("Morning summary in Telegram"), {Role.DIRECTOR}, grantable=True
+)
 
 registry.add_nav(
     NavItem(
@@ -116,6 +120,18 @@ def _register():
         )
     )
     student_services.register_list_action(_message_action)
+
+
+def _my_telegram(request):
+    """Profil → "Mening Telegramim": connect one's own Telegram and see what comes there."""
+    from . import selectors
+
+    return selectors.my_telegram(request.user)
+
+
+registry.add_profile_panel(
+    ProfilePanel("telegram", "telegram/panel_profile.html", order=10, context=_my_telegram)
+)
 
 
 _register()

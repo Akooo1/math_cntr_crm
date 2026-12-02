@@ -138,7 +138,7 @@ def link_parent(chat_id: int, contact: dict, sender: dict) -> Chat | None:
 def link_staff(chat_id: int, token: str, sender: dict) -> Chat | None:
     user = user_for_token(token)
     if user is None:
-        _reply(chat_id, _("This link has expired. Open a new one in Sozlamalar → Telegram."))
+        _reply(chat_id, _("This link has expired. Open a new one on your Profile page in the app."))
         return None
     with transaction.atomic():
         chat = _upsert(chat_id, kind=Chat.Kind.STAFF, user=user, phone="", tg_name=_name(sender))

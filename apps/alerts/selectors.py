@@ -2,7 +2,13 @@
 
 from django.db.models import Exists, OuterRef, Prefetch, Q
 
-from apps.core.permissions import apply_branch_filter, has_perm, require_perm, scope_by_branch
+from apps.core.permissions import (
+    accessible_branch_ids,
+    apply_branch_filter,
+    has_perm,
+    require_perm,
+    scope_by_branch,
+)
 from apps.core.roles import Role
 
 from .models import Task, TaskAck
@@ -53,18 +59,18 @@ def closed_tasks(user, branch_filter=None, kind: str | None = None):
 
 def info_for(user, branch_filter=None):
     """Missed-lessons warnings an administrator handled, for the people who must read the
-    note (SPEC §29): the student's teacher (the group's teacher now) and every Direktor.
+    note (SPEC §29, §31): the student's teacher (the group's teacher now) and everyone with
+    `alerts.absence_notes` (Direktors, and people the Direktor gave it to) in their branches.
     Not the person who closed it. `seen` = this person pressed "Tanishdim"."""
     if not has_perm(user, "alerts.view"):
         return Task.objects.none()
     who = Q(group__teacher=user)
-    if user.role == Role.DIRECTOR:
-        who |= Q(pk__isnull=False)
+    if has_perm(user, "alerts.absence_notes"):
+        ids = accessible_branch_ids(user)
+        who |= Q(pk__isnull=False) if ids is None else Q(branch_id__in=ids)
     qs = Task.objects.filter(who, kind=Task.Kind.ABSENCE, closed_how=Task.Closed.DONE).exclude(
         closed_by=user
     )
-    if user.role == Role.DIRECTOR:
-        qs = scope_by_branch(qs, user)
     qs = apply_branch_filter(qs, branch_filter)
     return qs.annotate(seen=Exists(TaskAck.objects.filter(task=OuterRef("pk"), user=user)))
 

@@ -1,8 +1,11 @@
 """Telegram reads."""
 
 from django.core.cache import cache
+from django.utils.translation import gettext as _
 
-from apps.core.permissions import require_perm
+from apps.core.permissions import has_perm, require_perm
+from apps.core.roles import Role
+from apps.core.system_settings import get_setting
 from apps.students import selectors as student_selectors
 
 from .client import TelegramError, get_client
@@ -34,11 +37,44 @@ def overview(user) -> dict:
                 students.setdefault(p, []).append(s)
     return {
         "parents": [{"chat": c, "students": students.get(c.phone, [])} for c in parents],
-        "staff": list(
-            Chat.objects.filter(kind=Chat.Kind.STAFF, is_active=True).select_related("user")
-        ),
+        "staff": [
+            {"chat": c, "gets": bot_messages_for(c.user)}
+            for c in Chat.objects.filter(kind=Chat.Kind.STAFF, is_active=True).select_related(
+                "user"
+            )
+        ],
         "my_chat": Chat.objects.filter(user=user, is_active=True).first(),
         "log": list(Message.objects.select_related("chat", "student")[:40]),
+    }
+
+
+def bot_messages_for(user) -> list[str]:
+    """What the bot sends this staff member (SPEC §15, §19, §29, §31)."""
+    gets = []
+    if has_perm(user, "telegram.morning_summary"):
+        gets.append(_("Morning summary at 09:30 (staff attendance)"))
+    if has_perm(user, "alerts.absence_notes"):
+        gets.append(_("Missed lessons: what was done"))
+    leads_on = get_setting("alerts.lead_telegram") and get_setting("alerts.lead_hours")
+    if has_perm(user, "crm.leads.edit") and leads_on:
+        gets.append(_("Your new leads not contacted in time"))
+    if user.role == Role.DIRECTOR:
+        gets.append(_("Database backup"))
+    return gets
+
+
+def my_telegram(user) -> dict | None:
+    """The Profil panel: this person's own connection, a fresh one-day link and the bot
+    messages they get. None (hidden) while the bot is off."""
+    from .services.linking import link_token
+
+    username = bot_username()
+    if not username:
+        return None
+    return {
+        "chat": Chat.objects.filter(user=user, kind=Chat.Kind.STAFF, is_active=True).first(),
+        "link": f"https://t.me/{username}?start={link_token(user)}",
+        "gets": bot_messages_for(user),
     }
 
 

@@ -206,6 +206,60 @@ class TestMorningSummary:
         assert manager_a.full_name not in text  # starts at 14:00
 
 
+class TestChosenPeople:
+    """SPEC §31: the Direktor gives the morning summary to individual people; each person
+    connects their own Telegram on the Profil page."""
+
+    def grant(self, user, code, director):
+        from apps.settings.models import UserPermissionGrant
+
+        UserPermissionGrant.objects.create(user=user, code=code, granted_by=director)
+        return type(user).objects.get(pk=user.pk)
+
+    def test_summary_to_a_chosen_admin_shows_only_her_branches(
+        self, bot, clock, director, branch_a, branch_b, admin_a, manager_a
+    ):
+        from apps.core.roles import Role
+        from tests.factories import UserFactory
+
+        admin_b = UserFactory(role=Role.BRANCH_ADMIN, full_name="Admin B", branches=[branch_b])
+        teacher_b = UserFactory(role=Role.TEACHER, full_name="Ustoz B", branches=[branch_b])
+        for chat_id, user in ((200, director), (201, admin_a), (202, admin_b), (203, teacher_b)):
+            services.handle_update(update(chat_id, f"/start {services.link_token(user)}"))
+        self.grant(admin_a, "telegram.morning_summary", director)
+        for user in (manager_a, admin_b):
+            staff.save_schedule(actor=director, user=user, start_time=dt.time(9, 0), workdays=[1])
+        clock.move_to(dt.datetime(2026, 11, 16, 4, 30, tzinfo=dt.UTC))  # 09:30
+        assert services.send_morning_summary() == {"sent": 2, "failed": 0}
+        summaries = Message.objects.filter(kind=Message.Kind.SUMMARY)
+        assert set(summaries.values_list("chat__chat_id", flat=True)) == {200, 201}
+        mine, director_text = bot.texts(201)[-1], bot.texts(200)[-1]
+        assert manager_a.full_name in mine and "Admin B" not in mine
+        assert manager_a.full_name in director_text and "Admin B" in director_text
+
+    def test_not_chosen_gets_no_summary(self, bot, clock, director, admin_a):
+        services.handle_update(update(201, f"/start {services.link_token(admin_a)}"))
+        assert services.send_morning_summary() == {"sent": 0, "failed": 0}
+
+    def test_profile_panel(self, bot, clock, login, director, admin_a, teacher_a):
+        assert "hozircha hech narsa yubormaydi" in page_text(login(teacher_a).get("/profil/"))
+        client = login(admin_a)
+        page = client.get("/profil/").content.decode()
+        assert f"start={services.link_token(admin_a)}" in page
+        assert "Ertalabki hisobot" not in page_text(client.get("/profil/"))
+        self.grant(admin_a, "telegram.morning_summary", director)
+        services.handle_update(update(201, f"/start {services.link_token(admin_a)}"))
+        text = page_text(login(type(admin_a).objects.get(pk=admin_a.pk)).get("/profil/"))
+        assert "Ulangan" in text and "Ertalabki hisobot" in text
+        staff_list = page_text(login(director).get("/sozlamalar/telegram/"))
+        assert admin_a.full_name in staff_list and "Ertalabki hisobot" in staff_list
+
+    def test_profile_panel_hidden_while_the_bot_is_off(self, settings, login, admin_a):
+        settings.TELEGRAM_BOT_TOKEN = ""
+        tg.set_client(None)
+        assert "start=" not in login(admin_a).get("/profil/").content.decode()
+
+
 class TestScreens:
     def test_settings_page_and_actions(self, bot, login, director, debtor, clock):
         client = login(director)

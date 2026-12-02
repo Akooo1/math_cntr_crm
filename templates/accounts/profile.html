@@ -12,6 +12,7 @@
       <div class="flex justify-between gap-4"><dt class="text-slate-500">{% translate "Branches" %}</dt>
         <dd class="text-right font-medium">{% if user.is_director %}{% translate "All branches" %}{% else %}{% for link in user.branch_links.all %}{{ link.branch.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}{% endif %}</dd></div>
     </dl>
+    {% for panel in panels %}{% include panel.template with panel=panel %}{% endfor %}
     <div class="space-y-2 p-5">
       <p class="text-sm font-medium text-slate-700">{% translate "Theme" %}</p>
       {% include "components/theme_switch.html" %}
