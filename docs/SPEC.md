@@ -369,8 +369,10 @@ Rules marked **[Q-n]** depend on an answer in section 9. The text states my reco
   - The admin accepts the suggestion or enters another amount. A different amount requires `override_reason`. Both cases store `suggested_amount` and are audited.
 - **Leave proration:** `target = round(price × L_before / L_total)`, where `L_before` = lessons with `date < end_date`. If the month's charge already exists, the system suggests an adjustment `target_net − current_net` (zero or negative). The admin accepts or overrides it, with a reason. Any resulting credit stays on the account **[Q-4]**.
 - **Freeze [Q-5]:** treated like leave on `from_date`, and unfreeze like joining on `to_date`. A student frozen on the 1st of M gets no charge for M.
-- **Move [Q-6]:**
-  - Same course and same effective price: no billing change, and the existing charge stays.
+- **Move [Q-6, changed by §32]:**
+  - Same course and same effective price: the month is split. The old group keeps its part
+    (leave proration on the move date); the new group gets the rest of that month (net, with
+    no discount lines of its own), so the student owes exactly one monthly fee (§32).
   - Otherwise: leave proration on the old enrollment plus join proration on the new one, both on the move date, both shown on one confirmation screen.
 - **Group ends mid-month [Q-11]:** the generator automatically charges `round(price × lessons_in_month_until_end / L_total)` and labels the charge as prorated. No human input is needed because nobody decided anything special.
 - **Price changes:** the price in force on the charge date is copied into the charge (`base_amount`, `price_id`). Later price rows never touch existing charges. The effective date may be in the past, in which case the UI warns that already-issued charges stay unchanged.
@@ -571,7 +573,7 @@ Each has my recommendation. Reply with "accept all" or list the numbers you want
 | Q-3 | Rounding of computed amounts (proration, % discounts, installment splits) | **Half-up to 1 000 so'm** (setting: 1 / 100 / 1 000). | Nobody pays 237 461 so'm in cash. |
 | Q-4 | Student leaves mid-month after paying the full month | **Suggest a reduction for the unused lessons. The money stays as credit. Cash goes back only through a Direktor refund.** | No cash leaves without the Direktor. Alternative: no reduction at all on leaving (policy "the month is paid, no refunds"). Tell me if that is your policy. |
 | Q-5 | Freeze | **Billing treats freeze as leave and unfreeze as rejoin, with the same proration suggestion.** No minimum or maximum length in module 1. | Consistent and needs no extra rules. If you have a rule like "freeze only for whole months" or "max 1 month", tell me. |
-| Q-6 | Move to another group mid-month | **Same course and same price: no billing change. Otherwise: prorated leave plus prorated join on the same date.** | Avoids pointless small adjustments for the most common move (time change within a course). |
+| Q-6 | Move to another group mid-month | **Changed by §32 (03.12.2026): same course and same price: the old group keeps its lessons before the move, the new group gets the rest of the month. Otherwise: prorated leave plus prorated join on the same date.** | Before §32 the whole month stayed on the old group, and a payment taken for the new group could not pay it. |
 | Q-7 | Do payments go to installment parts that are not due yet? | **Yes.** FIFO over all issued charges, including future parts. | Otherwise money sits as "credit" while the student visibly owes parts. Debt still counts only overdue parts. |
 | Q-8 | Discount stacking | **Several allowed. Percents add up, then fixed amounts are subtracted, and the net is never below 0.** For installment courses, a fixed discount reduces the course total, spread over the parts. Who may assign: **admin may assign predefined discount types; only the Direktor may enter a custom value.** | Siblings plus promo is a real case. Custom values are where money leaks. |
 | Q-9 | Installment rounding remainder, and proration | **Remainder on part 1. No proration for late joiners on installment courses.** | The center gets the remainder earliest. A course price is not a monthly price. If late joiners should pay less, the admin overrides the plan, with a reason. |
@@ -1805,3 +1807,53 @@ to other staff with a login, chosen one by one.
 - Code: `core.registry.ProfilePanel` / `registry.add_profile_panel` (a block on the Profil
   page, like dashboard widgets); `telegram.services.sending.staff_chats_with(code)`;
   `telegram.selectors.bot_messages_for(user)`.
+
+---
+
+## 32. Moving a student: the month split between groups, discounts, money (owner's request)
+
+Owner's report (03.12.2026): a student moved to another group of the same course showed a
+debt for the old group, larger than she owed. Cause: by Q-6 the move month's fee stayed on
+the old group, and the payment was taken for the new group (§26.2), which may only pay the
+new group's charges. Her balance was right; the money and the debt sat on different groups.
+Also found: a discount stayed on the old enrollment and was lost after a move, and a discount
+added after a charge was issued (§26.1) was dropped when that month was re-priced (leave,
+freeze, move).
+
+Owner's decisions:
+
+- **Same course, same price: the month is split.** The old group keeps the lessons before the
+  move date (leave proration); the new group gets **the rest of the month** = the old
+  charge's net before the move minus the old group's part. It has no discount lines of its
+  own (the discount is already inside), and its description says "Oyning qolgan qismi". The
+  student owes exactly one monthly fee; "per class" only inside the system (debt, teachers'
+  shares). This applies to every month the old group already charged (a move entered late
+  also moves the next month). If the old group keeps everything, the new group gets nothing;
+  if the new group has no lessons left, it still gets the rest. Months the old group never
+  charged keep the normal join proration. A different price or course: unchanged (6.4.2).
+  If she later leaves or freezes in the new group, the rest-of-month charge is scaled by the
+  share of the new group's lessons from the move date that still count
+  (`monthly.remainder_months()`; recognised from the move records, no new column).
+- **Discounts on the move screen.** Each discount of the old enrollment still running on the
+  move date is listed with "Chegirmani saqlash" (ticked by default; disabled when its type
+  doesn't fit the new course). A kept discount is copied to the new enrollment from the move
+  date with the same value and end date (`billing.discount.assign`, reason "… guruhidan
+  o'tkazilganda saqlandi"). Unticked: it stays behind.
+- **Money follows the student within a course.** Allocation (6.4.6) treats the groups a
+  student was moved between within one course as one group for payments made for a group
+  (`billing.services.allocation.move_chains`), both ways. Another course keeps its own money.
+  Teachers' shares follow the allocation, so each teacher gets the share of their group's
+  part.
+- **Re-pricing keeps discounts** (a fix to 6.4.2 "discounts apply to the prorated amount"):
+  `monthly.charge_rules()` uses the charge's discount lines plus discounts added later (§26.1
+  adjustments) minus those given back (§28).
+- **Students moved before this release**: data migration `billing 0014` recomputes the
+  allocation (derived; the ledger is untouched) for every student with a same-course move and
+  writes one audit entry `billing.allocation.rebuild_moves` with each changed student's open
+  amount before and after. Their month split is not redone.
+- **Report "Boshqa guruhga o'tkazilganlar"** (`kochirilganlar`, `billing.debtors.view`): each
+  move in the period: date, student, from and to group, same course, unpaid in the old group,
+  balance.
+- Not changed: past leaves that lost a §26.1 discount stay as they are (append-only); the
+  Direktor can correct one with "Tuzatish".
+

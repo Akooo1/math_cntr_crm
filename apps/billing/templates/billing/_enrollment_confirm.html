@@ -26,6 +26,20 @@
     <p class="text-xs text-slate-500">{% translate "After choosing a discount press Recalculate to see the new amounts." %}</p>
   {% endif %}
 
+  {% if ctx.keep_discounts %}
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="font-medium">{% translate "Discounts in the new group" %}</p>
+      {% for a, fits, checked in ctx.keep_discounts %}
+        <label class="mt-2 flex items-center justify-between gap-3 text-sm">
+          <span class="flex items-center gap-2"><input type="checkbox" name="x_kd{{ a.pk }}" value="1" class="check" {% if checked %}checked{% endif %} {% if not fits %}disabled{% endif %}>
+            {% blocktranslate with n=a.discount_type.name %}Keep the discount "{{ n }}"{% endblocktranslate %}</span>
+          {% if not fits %}<span class="text-slate-500">{% translate "doesn't apply to the new course" %}</span>{% endif %}
+        </label>
+      {% endfor %}
+      <p class="mt-2 text-xs text-slate-500">{% translate "After changing this press Recalculate to see the new amounts." %}</p>
+    </div>
+  {% endif %}
+
   {% for side in ctx.sides %}
     <div class="rounded-lg border border-slate-200 p-3">
       <p class="font-medium">{{ side.title }}</p>
@@ -36,14 +50,15 @@
           <div class="mt-3 grid gap-2 sm:grid-cols-[1fr_11rem] sm:items-end">
             <div class="text-sm">
               <p class="font-medium">{{ line.month|date:"F Y" }} · {% if line.kind == "new" %}{% translate "new charge" %}{% else %}{% translate "change of an issued charge" %}{% endif %}</p>
-              <p class="text-slate-500">{% blocktranslate with b=line.billable t=line.total %}{{ b }} of {{ t }} lessons{% endblocktranslate %}{% if line.kind == "new" %} · {% blocktranslate with p=line.base_amount|som %}price {{ p }}{% endblocktranslate %}{% else %} · {% blocktranslate with c=line.current_net|som %}now {{ c }}{% endblocktranslate %}{% endif %}</p>
+              {% if line.remainder %}<p class="text-slate-500">{% translate "The rest of the month after the old group's part" %}</p>{% else %}
+              <p class="text-slate-500">{% blocktranslate with b=line.billable t=line.total %}{{ b }} of {{ t }} lessons{% endblocktranslate %}{% if line.kind == "new" %} · {% blocktranslate with p=line.base_amount|som %}price {{ p }}{% endblocktranslate %}{% else %} · {% blocktranslate with c=line.current_net|som %}now {{ c }}{% endblocktranslate %}{% endif %}</p>{% endif %}
               {% for k, a in line.discount_lines %}{% if a %}<p class="text-emerald-700">{{ k }}: −{{ a|som }}</p>{% endif %}{% endfor %}
               <p class="text-slate-500">{% translate "Suggested" %}: <span class="font-medium text-slate-800">{{ line.suggested|som }}</span>{% if line.kind == "new" and line.discount_lines %} · {% translate "after discounts" %} {{ line.suggested_net|som }}{% endif %}</p>
             </div>
             <div>
               <label class="sr-only" for="x_{{ line.key }}">{% translate "Amount" %}</label>
               <input id="x_{{ line.key }}" name="x_{{ line.key }}" data-money="1" inputmode="numeric" value="{% if line.posted %}{{ line.posted }}{% else %}{{ line.suggested|raqam }}{% endif %}" class="input text-right">
-              <p class="mt-0.5 text-right text-xs text-slate-500">{% if line.kind == "new" %}{% translate "before discounts" %}{% else %}{% translate "month total after the change" %}{% endif %}</p>
+              <p class="mt-0.5 text-right text-xs text-slate-500">{% if line.remainder %}{% translate "after discounts" %}{% elif line.kind == "new" %}{% translate "before discounts" %}{% else %}{% translate "month total after the change" %}{% endif %}</p>
             </div>
           </div>
         {% endif %}

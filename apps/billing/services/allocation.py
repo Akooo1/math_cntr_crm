@@ -2,10 +2,41 @@
 
 from django.db import transaction
 
-from apps.students.models import Student
+from apps.students.models import EnrollmentEvent, Student
 
 from ..domain.allocation import Money, OpenCharge, allocate
 from ..models import Allocation, Charge, ChargeNet, Payment
+
+
+def move_chains(student_id: int) -> dict[int, int]:
+    """{group id: chain id} for the groups this student was moved between within one course
+    (SPEC §32). Money paid for one of them may pay the others' charges: the student owes one
+    monthly fee, split between the groups only inside the system. Groups not in a chain are
+    left out (they map to themselves)."""
+    parent: dict[int, int] = {}
+
+    def root(g: int) -> int:
+        while parent.get(g, g) != g:
+            g = parent[g]
+        return g
+
+    moves = EnrollmentEvent.objects.filter(
+        enrollment__student_id=student_id,
+        kind=EnrollmentEvent.Kind.MOVED_OUT,
+        related_enrollment__isnull=False,
+    ).values_list(
+        "enrollment__group_id",
+        "enrollment__group__course_id",
+        "related_enrollment__group_id",
+        "related_enrollment__group__course_id",
+    )
+    for old, old_course, new, new_course in moves:
+        if old_course == new_course and old != new:
+            a, b = root(old), root(new)
+            parent.setdefault(a, a)
+            parent.setdefault(b, b)
+            parent[max(a, b)] = min(a, b)
+    return {g: root(g) for g in parent}
 
 
 def rebuild_for_student(student_id: int) -> int:
@@ -13,13 +44,14 @@ def rebuild_for_student(student_id: int) -> int:
     with transaction.atomic():
         Student.objects.select_for_update().filter(pk=student_id).first()
         created = dict(Charge.objects.filter(student_id=student_id).values_list("id", "created_at"))
+        chain = move_chains(student_id)
         charges = [
             OpenCharge(
                 id=n.charge_id,
                 due_date=n.due_date,
                 order=(created[n.charge_id], n.charge_id),
                 net=n.net,
-                group_id=n.group_id,
+                group_id=chain.get(n.group_id, n.group_id),
             )
             for n in ChargeNet.objects.filter(student_id=student_id, net__gt=0)
         ]
@@ -44,7 +76,7 @@ def rebuild_for_student(student_id: int) -> int:
                         paid_on=p.paid_on,
                         order=(p.created_at, p.pk, i),
                         amount=part.amount if part else p.amount,
-                        group_id=part.group_id if part else None,
+                        group_id=chain.get(part.group_id, part.group_id) if part else None,
                     )
                 )
         refunded = sum(confirmed.filter(kind=Payment.Kind.REFUND).values_list("amount", flat=True))

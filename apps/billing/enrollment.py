@@ -6,12 +6,13 @@ accepts each suggested amount or types another one (a reason is then required), 
 result is written inside the same transaction as the enrollment change.
 """
 
+import datetime as dt
 from dataclasses import dataclass, field
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils.translation import gettext as _
 
-from apps.core import dates, money
+from apps.core import audit, dates, money
 from apps.core.datemath import month_start
 from apps.core.permissions import has_perm
 from apps.students.models import Enrollment
@@ -20,7 +21,13 @@ from .domain import discounts as disc
 from .models import Charge, DiscountAssignment, DiscountType
 from .services import installments, ledger
 from .services.allocation import rebuild_for_student
-from .services.monthly import Line, monthly_price, side_lines
+from .services.monthly import (
+    Line,
+    due_date_for,
+    monthly_price,
+    planned_lessons,
+    side_lines,
+)
 
 ADJ_KIND = {
     "leave": "proration_leave",
@@ -137,6 +144,83 @@ def _install_side(title, group, start, data, extra_rules, enrollment=None):
     return side
 
 
+def _model(course) -> str:
+    return "monthly" if course.is_monthly else "installment"
+
+
+def old_discounts(e: Enrollment, day, target) -> list[tuple]:
+    """Discounts of the enrollment being moved that still run on the move day:
+    [(assignment, fits the new group's course)] (SPEC §32: asked on the move screen)."""
+    rows = (
+        DiscountAssignment.objects.filter(enrollment=e, cancelled_at__isnull=True)
+        .exclude(valid_to__lt=day)
+        .select_related("discount_type")
+        .order_by("valid_from", "id")
+    )
+    model = _model(target.course)
+    return [(a, a.discount_type.applies_to in (model, "any")) for a in rows]
+
+
+def _keep_checked(assignment, data) -> bool:
+    if not data or not data.get("x_seen"):
+        return True  # default: keep the discount
+    return data.get(f"x_kd{assignment.pk}") == "1"
+
+
+def kept_discounts(e: Enrollment, day, target, data) -> list:
+    return [a for a, fits in old_discounts(e, day, target) if fits and _keep_checked(a, data)]
+
+
+def _safe_value(line: Line, data) -> int:
+    try:
+        return _value(line, data)
+    except ValidationError:
+        return line.suggested
+
+
+def _split_month(old: Side | None, new: Side, e: Enrollment, target, day, data) -> None:
+    """Same course (SPEC §32): for every month the old group already charged at the new
+    group's price, the old group keeps the part before the move and the new group gets the
+    rest of that month (net, no discount lines), so the student owes exactly one monthly fee.
+    Months the old group never charged keep the normal join proration."""
+    old_lines = {ln.month: ln for ln in (old.lines if old else []) if ln.kind == "adjust"}
+    new_lines = {ln.month: ln for ln in new.lines if ln.kind == "new"}
+    for charge in Charge.objects.filter(enrollment=e, kind=Charge.Kind.MONTHLY).order_by(
+        "period_month"
+    ):
+        month = charge.period_month
+        if month is None or month < month_start(day):
+            continue
+        price = monthly_price(target, max(day, month))
+        if price is None or price.amount != charge.base_amount:
+            continue  # another price: both sides are prorated (6.4.2)
+        current = ledger.net_of(charge)
+        line = old_lines.get(month)
+        rest = current - (current if line is None else _safe_value(line, data))
+        existing = new_lines.get(month)
+        if rest <= 0:
+            if existing is not None:
+                new.lines.remove(existing)
+            continue
+        if existing is None:
+            existing = Line(
+                key=f"nn{month:%Y%m}",
+                kind="new",
+                month=month,
+                group=target,
+                base_amount=price.amount,
+                price=price,
+                due_date=due_date_for(month, day),
+                total=len(planned_lessons(target, month)),
+            )
+            new.lines.append(existing)
+        existing.suggested = rest
+        existing.discount_lines = []
+        existing.remainder = True
+        existing.note = _("Rest of the month after moving from %(group)s") % {"group": e.group.name}
+    new.lines.sort(key=lambda ln: (ln.month or dt.date.min, ln.key))
+
+
 def compute(action, data=None, *, result=None) -> list[Side]:
     """Sides with lines. Before the action (`result` None) the new state is simulated from
     the action; after it (`result` given) the real database state is used."""
@@ -211,6 +295,16 @@ def compute(action, data=None, *, result=None) -> list[Side]:
     target = action.group
     new_e = result.enrollment if after else None
     same_course = target.course_id == group.course_id
+    # Kept discounts: before the move they are previewed as rules; after it they are real
+    # assignments of the new enrollment (written by apply() before this runs).
+    kept = (
+        []
+        if after
+        else [
+            disc.Rule(key=a.discount_type, kind=a.discount_type.kind, value=a.value)
+            for a in kept_discounts(e, day, target, data)
+        ]
+    )
     if group.course.is_monthly:
         old = _monthly_side(
             "o",
@@ -238,19 +332,13 @@ def compute(action, data=None, *, result=None) -> list[Side]:
             from_day=day,
             new_until=_until(day),
             first_day=day,
+            extra_rules=kept,
         )
     else:
-        new = None if same_course else _install_side(target.name, target, day, data, [], new_e)
+        rules = ledger.rules_for(ledger.assignments_on(new_e.pk, day)) if after else kept
+        new = None if same_course else _install_side(target.name, target, day, data, rules, new_e)
     if same_course and group.course.is_monthly:
-        # Same course and same price: the month already charged stays as it is (SPEC Q-6).
-        move_month = month_start(day)
-        old_charge = Charge.objects.filter(
-            enrollment=e, kind="monthly", period_month=move_month
-        ).first()
-        price = monthly_price(target, day)
-        if old_charge and price and old_charge.base_amount == price.amount:
-            old.lines = [ln for ln in old.lines if ln.month != move_month]
-            new.lines = [ln for ln in new.lines if ln.month != move_month]
+        _split_month(old, new, e, target, day, data)
     return [s for s in (old, new) if s and (s.lines or s.cancel_parts or s.templates)]
 
 
@@ -299,7 +387,14 @@ class BillingExtension:
 
     def preview(self, action, data=None):
         sides = compute(action, data)
-        if not sides:
+        keep = []
+        if action.kind == "move":
+            e = action.enrollment
+            keep = [
+                (a, fits, fits and _keep_checked(a, data))
+                for a, fits in old_discounts(e, action.effective_date, action.group)
+            ]
+        if not sides and not keep:
             return None
         for side in sides:
             for line in side.lines:
@@ -315,6 +410,7 @@ class BillingExtension:
             "sides": sides,
             "data": data or {},
             "discount_types": discount_types,
+            "keep_discounts": keep,
             "errors": errors_for(sides, data) if data and data.get("tasdiq") else [],
         }
 
@@ -336,6 +432,26 @@ class BillingExtension:
                     valid_from=action.effective_date,
                     reason=reason,
                     created_by=actor,
+                )
+        if action.kind == "move":
+            old_e = result.closed
+            for a in kept_discounts(old_e, action.effective_date, action.group, data):
+                row = DiscountAssignment.objects.create(
+                    enrollment=result.enrollment,
+                    discount_type=a.discount_type,
+                    value=a.value,
+                    valid_from=max(action.effective_date, a.valid_from),
+                    valid_to=a.valid_to,
+                    reason=_("Kept when moving from %(group)s") % {"group": old_e.group.name},
+                    created_by=actor,
+                )
+                audit.record(
+                    actor,
+                    "billing.discount.assign",
+                    row,
+                    after=audit.snapshot(row),
+                    branch_id=action.group.branch_id,
+                    reason=row.reason,
                 )
         sides = compute(action, data, result=result)
         errors = (

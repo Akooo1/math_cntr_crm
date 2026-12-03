@@ -406,3 +406,76 @@ def net_amount(payments) -> int:
         outflow=Sum("amount", filter=~Q(kind="payment")),
     )
     return (agg["inflow"] or 0) - (agg["outflow"] or 0)
+
+
+# --- Moved students (SPEC §32) -----------------------------------------------------------
+
+
+def moved_students_report(user, p):
+    """Report "Boshqa guruhga o'tkazilganlar": every move in the period with what is still
+    unpaid in the old group and the student's balance. Within one course, money follows the
+    student (SPEC §32), so the old group's unpaid part should be 0 unless she really owes it."""
+    from django.utils.translation import gettext as _
+
+    from apps.core.reports import Col, Result
+    from apps.students.models import EnrollmentEvent
+
+    require_perm(user, "billing.debtors.view")
+    events = EnrollmentEvent.objects.filter(
+        kind=EnrollmentEvent.Kind.MOVED_OUT,
+        related_enrollment__isnull=False,
+        effective_date__gte=p.date_from,
+        effective_date__lte=p.date_to,
+    ).select_related(
+        "enrollment__student",
+        "enrollment__group__course",
+        "related_enrollment__group__course",
+    )
+    events = scope_by_branch(events, user, field="enrollment__group__branch")
+    events = apply_branch_filter(events, p.branch_id, field="enrollment__group__branch")
+    events = list(events.order_by("-effective_date", "-id"))
+    unpaid = {
+        (r["student_id"], r["group_id"]): int(r["o"])
+        for r in ChargeNet.objects.filter(
+            student_id__in={e.enrollment.student_id for e in events}, net__gt=F("paid")
+        )
+        .values("student_id", "group_id")
+        .annotate(o=Sum(F("net") - F("paid")))
+    }
+    balances = dict(
+        StudentBalance.objects.filter(pk__in={e.enrollment.student_id for e in events}).values_list(
+            "pk", "balance"
+        )
+    )
+    rows = []
+    for e in events:
+        old, new = e.enrollment, e.related_enrollment
+        rows.append(
+            [
+                e.effective_date,
+                old.student.full_name,
+                old.group.name,
+                new.group.name,
+                _("Yes") if old.group.course_id == new.group.course_id else _("No"),
+                unpaid.get((old.student_id, old.group_id), 0),
+                balances.get(old.student_id, 0),
+            ]
+        )
+    return Result(
+        columns=[
+            Col(_("Date"), "date"),
+            Col(_("Student")),
+            Col(_("From group")),
+            Col(_("To group")),
+            Col(_("Same course")),
+            Col(_("Unpaid in the old group"), "money"),
+            Col(_("Balance"), "money"),
+        ],
+        rows=rows,
+        totals=None,
+        note=_(
+            "Students moved to another group in the period. Within one course a payment made "
+            "for either group pays both, so 'Unpaid in the old group' is real debt only when "
+            "the balance is negative."
+        ),
+    )

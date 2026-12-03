@@ -137,6 +137,8 @@ register_audit_labels(
         "month": _("Month"),
         "created": _("Charges created"),
         "no_price": _("Without a price"),
+        "students": _("Students"),
+        "changed": _("Open amount changed (before, after)"),
         "charge": _("Charge"),
         "payment": _("Payment"),
         "assignment": _("Discount"),
@@ -243,6 +245,27 @@ def _register_hooks():
 
 
 _register_hooks()
+
+
+def _register_reports():
+    from apps.core.reports import ReportDef, register_report
+
+    from . import selectors
+
+    register_report(
+        ReportDef(
+            "kochirilganlar",
+            _("Moved students"),
+            _("Students moved to another group, with what is unpaid in the old group."),
+            "billing.debtors.view",
+            selectors.moved_students_report,
+            order=56,
+            group=_("Students"),
+        )
+    )
+
+
+_register_reports()
 
 
 def _today_cash(request):

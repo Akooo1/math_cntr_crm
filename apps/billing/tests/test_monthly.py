@@ -210,22 +210,6 @@ class TestLifecycle:
         dec = monthly_charges(e)[DEC]
         assert dec.due_date == D(2026, 12, 14) and dec.amount == 277_000  # 8/13 -> 276 923
 
-    def test_move_same_course_same_price_keeps_the_month(
-        self, admin_a, branch_a, student, group, monthly
-    ):
-        e = enroll(admin_a, student, group, D(2026, 11, 2))
-        other = make_group(admin_a, branch_a, course=monthly, start=D(2026, 9, 1), days=(2, 4))
-        new = st.move(
-            actor=admin_a,
-            enrollment=e,
-            target_group=other,
-            effective_date=D(2026, 11, 17),
-            reason="vaqt",
-        )
-        assert net(monthly_charges(e)[NOV]) == 450_000
-        assert monthly_charges(new) == {}
-        assert not ChargeAdjustment.objects.exists()
-
     def test_move_to_other_course_prorates_both(self, director, admin_a, branch_a, student, group):
         from tests.factories import CourseFactory
 

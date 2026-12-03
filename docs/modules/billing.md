@@ -49,3 +49,17 @@ allows exactly that one update. The allocation, receipts and reports need no cha
 `services.payments.delete_payment` marks a payment, storno or refund `deleted` (who/when/why);
 readers use `status = confirmed` only. The cash day must be open; the database guard allows
 only that one change.
+
+## Moves (SPEC §32)
+
+- `enrollment.compute()` for a move: `_split_month()` turns the new group's line for every
+  month the old group charged (same course, same price) into a "remainder" line
+  (`Line.remainder`, written with no discount lines); `old_discounts()` / `kept_discounts()`
+  drive the "Chegirmani saqlash" boxes (`x_kd<id>`), copied in `apply()` before computing.
+- `monthly.charge_rules(charge)`: discounts in force on an issued charge (lines + §26.1
+  adjustments − §28 give-backs), used whenever a month is re-priced.
+- `allocation.move_chains(student_id)`: groups joined by same-course moves count as one for
+  payments made for a group.
+- Report `kochirilganlar` (`selectors.moved_students_report`). Migration 0014 recomputed the
+  allocation of students moved before §32.
+

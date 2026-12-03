@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 09:49+0500\n"
+"POT-Creation-Date: 2026-12-03 10:59+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -330,6 +330,10 @@ msgstr ""
 msgid "The course %(course)s has no full price for %(day)s."
 msgstr "%(course)s kursining %(day)s uchun to'liq narxi kiritilmagan."
 
+#, python-format
+msgid "Rest of the month after moving from %(group)s"
+msgstr "Oyning qolgan qismi (%(group)s guruhidan o'tkazilgandan keyin)"
+
 msgid "Enter a whole amount in so'm, for example 450 000."
 msgstr "Summani butun so'mda kiriting, masalan 450 000."
 
@@ -338,6 +342,10 @@ msgstr "Summa manfiy bo'lishi mumkin emas."
 
 msgid "You changed a suggested amount: write the reason."
 msgstr "Taklif qilingan summani o'zgartirdingiz: sababini yozing."
+
+#, python-format
+msgid "Kept when moving from %(group)s"
+msgstr "%(group)s guruhidan o'tkazilganda saqlandi"
 
 msgid "Left the course"
 msgstr "Kursni tark etdi"
@@ -885,6 +893,12 @@ msgstr "Yaratilgan hisoblar"
 msgid "Without a price"
 msgstr "Narxsiz"
 
+msgid "Students"
+msgstr "O'quvchilar"
+
+msgid "Open amount changed (before, after)"
+msgstr "To'lanmagan summa o'zgardi (oldin, keyin)"
+
 msgid "Totals"
 msgstr "Jami"
 
@@ -899,6 +913,13 @@ msgstr "To'lov kutilmoqda"
 
 msgid "Take payment"
 msgstr "To'lov qabul qilish"
+
+msgid "Moved students"
+msgstr "Boshqa guruhga o'tkazilganlar"
+
+msgid "Students moved to another group, with what is unpaid in the old group."
+msgstr ""
+"Boshqa guruhga o'tkazilgan o'quvchilar va eski guruhda to'lanmagan summa."
 
 msgid "Courses and prices"
 msgstr "Kurslar va narxlar"
@@ -918,6 +939,30 @@ msgstr "Foizli yoki belgilangan chegirmalar, masalan aka-uka yoki promo."
 
 msgid "Cash, card terminal, bank transfer. Online methods come later."
 msgstr "Naqd, terminal, bank o'tkazmasi. Onlayn usullar keyinroq qo'shiladi."
+
+msgid "From group"
+msgstr "Qaysi guruhdan"
+
+msgid "To group"
+msgstr "Qaysi guruhga"
+
+msgid "Same course"
+msgstr "Kurs bir xil"
+
+msgid "Unpaid in the old group"
+msgstr "Eski guruhda to'lanmagan"
+
+msgid "Balance"
+msgstr "Balans"
+
+msgid ""
+"Students moved to another group in the period. Within one course a payment "
+"made for either group pays both, so 'Unpaid in the old group' is real debt "
+"only when the balance is negative."
+msgstr ""
+"Davr ichida boshqa guruhga o'tkazilgan o'quvchilar. Bir kurs ichida istalgan "
+"guruh uchun qilingan to'lov ikkala guruhni ham to'laydi, shuning uchun "
+"\"Eski guruhda to'lanmagan\" faqat balans manfiy bo'lsagina haqiqiy qarz."
 
 msgid "Students' payments"
 msgstr "O'quvchilar to'lovlari"
@@ -1068,11 +1113,29 @@ msgstr ""
 "Chegirmani tanlagach, yangi summalarni ko'rish uchun \"Qayta hisoblash\"ni "
 "bosing."
 
+msgid "Discounts in the new group"
+msgstr "Yangi guruhdagi chegirmalar"
+
+#, python-format
+msgid "Keep the discount \"%(n)s\""
+msgstr "\"%(n)s\" chegirmasini saqlash"
+
+msgid "doesn't apply to the new course"
+msgstr "yangi kursga to'g'ri kelmaydi"
+
+msgid "After changing this press Recalculate to see the new amounts."
+msgstr ""
+"O'zgartirgandan keyin yangi summalarni ko'rish uchun \"Qayta hisoblash\"ni "
+"bosing."
+
 msgid "new charge"
 msgstr "yangi hisob"
 
 msgid "change of an issued charge"
 msgstr "mavjud hisobni o'zgartirish"
+
+msgid "The rest of the month after the old group's part"
+msgstr "Eski guruh ulushidan keyin oyning qolgan qismi"
 
 #, python-format
 msgid "%(b)s of %(t)s lessons"
@@ -1262,9 +1325,6 @@ msgstr "Namuna"
 #, python-format
 msgid "Course price %(t)s, start date %(d)s:"
 msgstr "Kurs narxi %(t)s, boshlanish sanasi %(d)s:"
-
-msgid "Balance"
-msgstr "Balans"
 
 msgid "debt"
 msgstr "qarz"
@@ -3837,9 +3897,6 @@ msgstr "Kitob berildi."
 #, python-format
 msgid "Books given: %(n)d."
 msgstr "Berilgan kitoblar: %(n)d ta."
-
-msgid "Students"
-msgstr "O'quvchilar"
 
 msgid "Only for installment courses."
 msgstr "Faqat bo'lib to'lanadigan kurslar uchun."

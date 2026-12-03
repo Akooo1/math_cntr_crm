@@ -207,6 +207,7 @@ Inside a module:
 | For your information (warnings) / I've read it / read by | Ma'lumot uchun / Tanishdim / Tanishdi |
 | Delete completely (owner, a payment) / deleted | Butunlay o'chirish / O'chirilgan |
 | Money in the Kassa / cash in / cash out / left (Kassa page) | Kassadagi pul / Kirim / Chiqim / Qoldiq |
+| Moved students (report) / rest of the month (after a move) / keep the discount | Boshqa guruhga o'tkazilganlar / Oyning qolgan qismi / Chegirmani saqlash |
 
 Add new terms here before using them in the UI.
 

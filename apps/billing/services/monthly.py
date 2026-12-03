@@ -86,6 +86,10 @@ class Line:
     discount_lines: list = field(default_factory=list)
     message: str = ""
     posted: str = ""  # what the admin typed on the confirmation step (for redisplay)
+    # A move within the course (SPEC §32): the new group's charge is the rest of the month
+    # after the old group's part, already net of discounts, so it gets no discount lines.
+    remainder: bool = False
+    note: str = ""  # description written on the new charge
 
     @property
     def suggested_net(self) -> int:
@@ -96,6 +100,59 @@ class Line:
     @property
     def delta(self) -> int:
         return self.suggested - (self.current_net or 0)
+
+
+def remainder_months(enrollment: Enrollment) -> set[dt.date]:
+    """Months whose charge on this enrollment is "the rest of the month" after a move within
+    the course (§32): the enrollment came from a same-course move and the old enrollment was
+    charged for that month at the same price."""
+    from apps.students.models import EnrollmentEvent
+
+    moved_in = (
+        EnrollmentEvent.objects.filter(
+            enrollment=enrollment,
+            kind=EnrollmentEvent.Kind.MOVED_IN,
+            related_enrollment__group__course_id=enrollment.group.course_id,
+        )
+        .values_list("related_enrollment_id", flat=True)
+        .first()
+    )
+    if moved_in is None:
+        return set()
+    old = set(
+        Charge.objects.filter(enrollment_id=moved_in, kind=Charge.Kind.MONTHLY).values_list(
+            "period_month", "base_amount"
+        )
+    )
+    mine = Charge.objects.filter(enrollment=enrollment, kind=Charge.Kind.MONTHLY).values_list(
+        "period_month", "base_amount"
+    )
+    return {month for month, base in mine if (month, base) in old}
+
+
+def charge_rules(charge: Charge) -> list[disc.Rule]:
+    """The discounts in force on an issued charge, for re-pricing it (leave, freeze, move):
+    its own discount lines, plus discounts added after it was issued (§26.1, as "discount"
+    adjustments), minus discounts given back (§28). A discount counts while it still takes
+    something off this charge."""
+    taken: dict[int, int] = {}
+    rules, by_assignment = [], {}
+    for d in charge.discounts.all():
+        if d.assignment_id is None:
+            rules.append(disc.Rule(key=d, kind=d.kind, value=d.value))
+            continue
+        taken[d.assignment_id] = taken.get(d.assignment_id, 0) + d.amount
+        by_assignment[d.assignment_id] = disc.Rule(key=d, kind=d.kind, value=d.value)
+    for a in charge.adjustments.all():
+        if a.discount_id is None:
+            continue
+        taken[a.discount_id] = taken.get(a.discount_id, 0) - a.amount
+        if a.discount_id not in by_assignment:
+            dtype = a.discount.discount_type
+            by_assignment[a.discount_id] = disc.Rule(
+                key=dtype, kind=dtype.kind, value=a.discount.value
+            )
+    return rules + [rule for aid, rule in by_assignment.items() if taken.get(aid, 0) > 0]
 
 
 def side_lines(
@@ -123,19 +180,25 @@ def side_lines(
             c.period_month: c
             for c in Charge.objects.filter(
                 enrollment=enrollment, kind=Charge.Kind.MONTHLY, period_month__gte=from_month
-            ).prefetch_related("discounts")
+            ).prefetch_related("discounts", "adjustments__discount__discount_type")
         }
     last = max([from_month, *existing.keys(), *([month_start(new_until)] if new_until else [])])
     window = (start, window_end(end, group))
+    rest_months = remainder_months(enrollment) if existing else set()
     lines = []
     for month in months_between(from_month, last):
         total_dates = planned_lessons(group, month)
         billable = billable_lessons(total_dates, window, freezes)
         charge = existing.get(month)
         if charge is not None:
-            base = prorate(charge.base_amount, billable, len(total_dates), step)
-            rules = [disc.Rule(key=d, kind=d.kind, value=d.value) for d in charge.discounts.all()]
-            target = disc.net(base, rules, step)
+            if month in rest_months:
+                # The rest of a month after a move (§32): scale what was charged by the share
+                # of this group's lessons from the move that still count.
+                full = billable_lessons(total_dates, (start, window_end(None, group)), [])
+                base = prorate(charge.amount, billable, full, step) if full else charge.amount
+            else:
+                base = prorate(charge.base_amount, billable, len(total_dates), step)
+            target = disc.net(base, charge_rules(charge), step)
             current = ledger.net_of(charge)
             if target != current:
                 lines.append(
@@ -207,6 +270,8 @@ def apply_line(line: Line, *, actor, value: int, reason: str, student, enrollmen
             enrollment=enrollment,
             period_month=line.month,
             price=line.price,
+            description=line.note,
+            discount_lines=[] if line.remainder else None,
             rebuild=False,
         )
     elif line.kind == "adjust":
