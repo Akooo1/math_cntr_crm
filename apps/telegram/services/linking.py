@@ -109,9 +109,15 @@ def link_parent(chat_id: int, contact: dict, sender: dict) -> Chat | None:
     number = phone.normalize_or_none(raw if raw.startswith("+") else f"+{raw}")
     students = list(student_selectors.find_by_phones([number])) if number else []
     if not students:
+        staff = number and get_user_model().objects.filter(phone=number, is_active=True).exists()
         _reply(
             chat_id,
             _(
+                "This is a staff member's number. Staff connect from the app: Profile → "
+                "Connect my Telegram, then press Start here."
+            )
+            if staff
+            else _(
                 "We couldn't find a student with this phone number. Please ask the "
                 "center's administrator to add it."
             ),
@@ -158,6 +164,29 @@ def disconnect(chat: Chat, actor=None) -> None:
     audit.record(actor, "telegram.chat.disconnect", chat, before=before, after=audit.snapshot(chat))
 
 
+def _staff_hello(chat_id: int) -> bool:
+    """A connected staff chat wrote /start or text: say whose it is instead of asking for a
+    parent's phone. True when answered."""
+    chat = (
+        Chat.objects.filter(chat_id=chat_id, kind=Chat.Kind.STAFF, is_active=True)
+        .select_related("user")
+        .first()
+    )
+    if chat is None or chat.user is None:
+        return False
+    _reply(
+        chat_id,
+        _(
+            "This Telegram is connected to %(name)s. To connect another account, open "
+            "Profile → Connect my Telegram in the app with that account and press Start."
+        )
+        % {"name": chat.user.full_name},
+        chat,
+        reply_markup={"remove_keyboard": True},
+    )
+    return True
+
+
 def handle_update(update: dict) -> None:
     """One update from getUpdates. Only private text and contact messages matter."""
     msg = update.get("message") or {}
@@ -173,6 +202,8 @@ def handle_update(update: dict) -> None:
         parent = Chat.objects.filter(chat_id=chat_id, kind=Chat.Kind.PARENT, is_active=True).first()
         if param:
             link_staff(chat_id, param, sender)
+        elif _staff_hello(chat_id):
+            pass
         elif parent is not None:  # already connected: just show the menu
             _reply(
                 chat_id,
@@ -195,7 +226,8 @@ def handle_update(update: dict) -> None:
     else:
         parent = Chat.objects.filter(chat_id=chat_id, kind=Chat.Kind.PARENT, is_active=True).first()
         if parent is None:
-            _ask_phone(chat_id)
+            if not _staff_hello(chat_id):
+                _ask_phone(chat_id)
             return
         key = parent_menu.which(text)
         if key is None:  # /menu or anything else: show the menu again

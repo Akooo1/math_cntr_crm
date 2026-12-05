@@ -26,6 +26,11 @@ Without `TELEGRAM_BOT_TOKEN` the bot container idles and nothing is sent.
   (`services.linking.link_token`). The Profil panel (`core.registry.ProfilePanel`) lists what
   the bot sends that person (`selectors.bot_messages_for`).
 
+Linking again with another account's link moves the chat to that account (one chat, one
+account). A connected staff chat that sends /start or text is told whose it is; a staff
+member who shares their phone is told to use the app's link (staff are never linked by
+phone: the link proves an app login, and the Superadmin's chat gets the database backups).
+
 ## Messages to parents
 `telegram_template` holds ready messages; `/ota-onalarga-xabar/` sends one to the
 connected parents of students absent from a group's lesson on a date, of a whole group, or

@@ -474,3 +474,31 @@ class TestParentMenu:
         assert debtor.full_name in text and sister.full_name in text and "Boshqa" not in text
         services.handle_update(update(555, "💰 Balans"))  # not connected: asked for a phone
         assert bot.sent[-1]["reply_markup"]["keyboard"][0][0]["request_contact"] is True
+
+
+class TestStaffIsNotAskedForAPhone:
+    """05.12.2026: a Direktor's connected chat got the parents' phone question and, after
+    sharing the number, "no student with this number"."""
+
+    def test_connected_staff_start_says_whose_it_is(self, bot, clock, director):
+        services.handle_update(update(200, f"/start {services.link_token(director)}"))
+        services.handle_update(update(200, "/start"))
+        assert director.full_name in bot.texts(200)[-1]
+        assert "request_contact" not in str(bot.sent[-1].get("reply_markup"))
+        services.handle_update(update(200, "salom"))
+        assert director.full_name in bot.texts(200)[-1]
+
+    def test_a_staff_number_shared_is_told_to_use_the_app(self, bot, director):
+        share(300, director.phone.lstrip("+"))
+        assert "Profil" in bot.texts(300)[-1]
+        assert not Chat.objects.filter(chat_id=300).exists()
+
+    def test_linking_again_moves_the_chat_to_the_new_account(self, bot, clock, director):
+        from apps.core.roles import Role
+        from tests.factories import UserFactory
+
+        services.handle_update(update(200, f"/start {services.link_token(director)}"))
+        boss = UserFactory(role=Role.SUPERADMIN)
+        services.handle_update(update(200, f"/start {services.link_token(boss)}"))
+        chat = Chat.objects.get(chat_id=200)
+        assert chat.user == boss and chat.is_active
