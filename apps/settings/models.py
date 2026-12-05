@@ -57,6 +57,35 @@ class UserPermissionGrant(models.Model):
         return f"{self.user_id}: {self.code}"
 
 
+class UserPermissionDenial(models.Model):
+    """A right the Superadmin took away from one person, Direktors included (docs/SPEC.md
+    §33). It wins over the role and over extra permissions. The Superadmin can't be limited."""
+
+    user = models.ForeignKey(
+        dj_settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="permission_denials",
+        verbose_name=_("Employee"),
+    )
+    code = models.CharField(_("Permission"), max_length=80)
+    denied_by = models.ForeignKey(
+        dj_settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("Taken away by"),
+    )
+    denied_at = models.DateTimeField(_("Taken away at"), auto_now_add=True)
+
+    class Meta:
+        db_table = "accounts_user_permission_denial"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "code"], name="uniq_user_permission_denial")
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}: -{self.code}"
+
+
 class UserBranch(models.Model):
     """Which branches a staff member works in. Table name per docs/SPEC.md 5.2.
 

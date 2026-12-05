@@ -10,7 +10,7 @@
     <dl class="p-5 space-y-3 text-sm">
       <div class="flex justify-between gap-4"><dt class="text-slate-500">{% translate "Phone" %}</dt><dd class="font-medium">{{ user.phone|telefon }}</dd></div>
       <div class="flex justify-between gap-4"><dt class="text-slate-500">{% translate "Branches" %}</dt>
-        <dd class="text-right font-medium">{% if user.is_director %}{% translate "All branches" %}{% else %}{% for link in user.branch_links.all %}{{ link.branch.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}{% endif %}</dd></div>
+        <dd class="text-right font-medium">{% if user.all_branches %}{% translate "All branches" %}{% else %}{% for link in user.branch_links.all %}{{ link.branch.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}{% endif %}</dd></div>
     </dl>
     {% for panel in panels %}{% include panel.template with panel=panel %}{% endfor %}
     <div class="space-y-2 p-5">

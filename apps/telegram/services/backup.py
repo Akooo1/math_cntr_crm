@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core import dates
-from apps.core.roles import Role
+from apps.core.permissions import accessible_branch_ids, has_perm
 
 from ..client import TelegramError, get_client
 from ..models import Chat, Message
@@ -69,9 +69,17 @@ def dump() -> bytes:
 
 
 def director_chats():
-    return Chat.objects.filter(
-        kind=Chat.Kind.STAFF, is_active=True, user__role=Role.DIRECTOR, user__is_active=True
-    )
+    """Who gets the database backup: people with `telegram.backup` (Direktors by role, the
+    Superadmin) who see every branch, since the file holds all branches' data (SPEC §33)."""
+    chats = Chat.objects.filter(
+        kind=Chat.Kind.STAFF, is_active=True, user__is_active=True
+    ).select_related("user")
+    ids = [
+        c.pk
+        for c in chats
+        if has_perm(c.user, "telegram.backup") and accessible_branch_ids(c.user) is None
+    ]
+    return Chat.objects.filter(pk__in=ids)
 
 
 def configured() -> bool:

@@ -111,7 +111,7 @@ def check_in(
 def manual_check_in(*, actor, user, branch, day: dt.date, time: dt.time, reason: str) -> CheckIn:
     """The Direktor records an arrival by hand (GPS failed, phone dead)."""
     require_perm(actor, "staff.attendance.view")
-    if user.role == Role.DIRECTOR:
+    if user.role in (Role.DIRECTOR, Role.SUPERADMIN):
         raise ValidationError(_("The Direktor doesn't mark arrival."))
     if branch.pk not in user.branch_ids:
         raise ValidationError(_("The employee doesn't work in this branch."))
@@ -163,7 +163,7 @@ def save_schedule(*, actor, user, start_time: dt.time | None, workdays: list[int
         raise ValidationError(_("A teacher's arrival time comes from their lesson schedule."))
     """Start time and workdays; no start time removes the schedule (no lateness)."""
     require_perm(actor, "settings.manage")
-    if user.role == Role.DIRECTOR:
+    if user.role in (Role.DIRECTOR, Role.SUPERADMIN):
         raise ValidationError(_("The Direktor doesn't mark arrival."))
     workdays = sorted({int(d) for d in workdays if 1 <= int(d) <= 7})
     with transaction.atomic():

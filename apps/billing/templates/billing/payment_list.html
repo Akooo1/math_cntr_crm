@@ -38,7 +38,7 @@
           <tr class="hover:bg-surface-2">
             <td class="table-cell tabular-nums">{{ p.paid_on|sana }}</td>
             <td class="table-cell"><a class="link" href="{% url 'billing:payment' p.pk %}">{{ p.receipt_number }}</a>{% if p.kind != 'payment' %} <span class="badge bg-rose-100 text-rose-800">{{ p.get_kind_display }}</span>{% endif %}</td>
-            <td class="table-cell font-medium">{{ p.student.full_name }}{% if user.is_director and not request.branch_filter %}<p class="text-xs font-normal text-slate-500">{{ p.branch.name }}</p>{% endif %}</td>
+            <td class="table-cell font-medium">{{ p.student.full_name }}{% if user.all_branches and not request.branch_filter %}<p class="text-xs font-normal text-slate-500">{{ p.branch.name }}</p>{% endif %}</td>
             <td class="table-cell">{{ p.method.name }}</td>
             <td class="table-cell text-slate-600">{{ p.received_by.full_name }}</td>
             <td class="table-cell text-right font-semibold tabular-nums {% if p.kind != 'payment' %}text-rose-700{% endif %}">{% if p.kind != 'payment' %}−{% endif %}{{ p.amount|som }}</td>

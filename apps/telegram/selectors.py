@@ -3,8 +3,7 @@
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 
-from apps.core.permissions import has_perm, require_perm
-from apps.core.roles import Role
+from apps.core.permissions import accessible_branch_ids, has_perm, require_perm
 from apps.core.system_settings import get_setting
 from apps.students import selectors as student_selectors
 
@@ -58,7 +57,7 @@ def bot_messages_for(user) -> list[str]:
     leads_on = get_setting("alerts.lead_telegram") and get_setting("alerts.lead_hours")
     if has_perm(user, "crm.leads.edit") and leads_on:
         gets.append(_("Your new leads not contacted in time"))
-    if user.role == Role.DIRECTOR:
+    if has_perm(user, "telegram.backup") and accessible_branch_ids(user) is None:
         gets.append(_("Database backup"))
     return gets
 

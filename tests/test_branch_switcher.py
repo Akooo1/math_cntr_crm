@@ -78,6 +78,57 @@ def test_no_page_shows_another_branch_when_one_is_picked(client):
     assert leaks == {}
 
 
+def test_a_direktor_limited_to_one_branch_never_sees_the_other(client):
+    """SPEC §33: the Superadmin limits a Direktor to branch A. With nothing picked in the
+    top bar ("all my branches"), no page and no Sozlamalar list shows branch B's students,
+    groups, leads, rooms or people."""
+    from apps.core.settings_panel import sections
+    from apps.settings.models import Room, UserBranch
+
+    call_command("seed_demo")
+    User = get_user_model()
+    director = User.objects.filter(role="director").first()
+    a, b = list(Branch.objects.order_by("pk"))[:2]
+    UserBranch.objects.create(user=director, branch=a)
+    client.force_login(director)
+    only_b = (
+        names_in(b) - names_in(a)
+        | (
+            set(Room.objects.filter(branch=b).values_list("name", flat=True))
+            - set(Room.objects.filter(branch=a).values_list("name", flat=True))
+        )
+        | set(
+            User.objects.filter(branch_links__branch=b)
+            .exclude(branch_links__branch=a)
+            .values_list("full_name", flat=True)
+        )
+    )
+    assert only_b
+    checked, leaks = 0, {}
+    urls = []
+    for name in sorted(all_url_names() - CENTER_WIDE):
+        try:
+            urls.append((name, reverse(name)))
+        except NoReverseMatch:
+            continue
+    urls += [
+        (f"sozlamalar:{s.slug}", f"/sozlamalar/{s.slug}/")
+        for s in sections()
+        if s.slug not in SETTINGS_CENTER_WIDE
+    ]
+    for name, url in urls:
+        resp = client.get(url)
+        if resp.status_code != 200 or "html" not in resp.get("Content-Type", ""):
+            continue
+        checked += 1
+        found = sorted(n for n in only_b if n in main_of(resp))
+        if found:
+            leaks[name] = found[:3]
+    assert checked > 25
+    assert leaks == {}
+    assert client.get(f"/guruhlar/{Group.objects.filter(branch=b).first().pk}/").status_code == 404
+
+
 class TestSwitchingOnSingleBranchPages:
     def test_switch_drops_the_old_branch_and_page_from_the_address(self, login, director):
         c = login(director)
@@ -135,7 +186,8 @@ def test_settings_pages_follow_the_switcher(client):
     from apps.settings.models import Room
 
     call_command("seed_demo")
-    director = get_user_model().objects.filter(role="director").first()
+    # The Superadmin: once there is one, only they see Foydalanuvchilar (SPEC §33).
+    director = get_user_model().objects.filter(role="superadmin").first()
     client.force_login(director)
     a, b = list(Branch.objects.order_by("pk"))[:2]
     User = get_user_model()

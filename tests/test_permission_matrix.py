@@ -825,11 +825,11 @@ def cases(objects) -> dict[str, list[Case]]:
                 Case(f"{base}{obj.pk}/holat/", "post", {**only({D: 302}, 403), "anon": 302})
             )
         for action in s.actions:
-            # "ega" (make the owner) is offered only on a Direktor's row; "ochirish" only for
-            # a product never used / a category without products. These objects are neither.
+            # "ochirish" is offered only for a product never used / a category without
+            # products. These objects are neither.
             ok = (
                 {**DIRECTOR_ONLY, "anon": 302}
-                if action not in ("ega", "ochirish")
+                if action != "ochirish"
                 else {**only({D: 404}, 403), "anon": 302}
             )
             c["settings:section_action"].append(Case(f"{base}{obj.pk}/{action}/", expect=ok))
@@ -844,15 +844,20 @@ def test_every_url_is_in_the_matrix(objects):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("who", ["anon", D, A, M, T])
+@pytest.mark.parametrize("who", ["anon", D, A, M, T, Role.SUPERADMIN])
 def test_role_matrix(client, objects, users_by_role, who):
+    """The Superadmin (SPEC §33) gets what the Direktor gets, everywhere: every right, every
+    branch (the Direktor here works while nobody is the Superadmin, so it holds the
+    owner-only rights too)."""
+    if who == Role.SUPERADMIN:
+        users_by_role = {**users_by_role, who: UserFactory(role=Role.SUPERADMIN)}
     if who != "anon":
         client.force_login(users_by_role[who], backend="apps.accounts.backends.PhoneBackend")
     failures = []
     for name, items in cases(objects).items():
         for case in items:
             resp = getattr(client, case.method)(case.url, case.data)
-            expected = case.expect[who]
+            expected = case.expect.get(who, case.expect[D])
             if resp.status_code != expected:
                 failures.append(
                     f"{case.method.upper()} {case.url} ({name}): {resp.status_code} != {expected}"

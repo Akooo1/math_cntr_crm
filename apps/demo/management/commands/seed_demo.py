@@ -45,6 +45,7 @@ USERS = [
     ("+998900000022", "Kamola Saidova", Role.SALES_MANAGER, 1),
     ("+998900000023", "Jasur Xolmatov", Role.TEACHER, 1),
     ("+998900000024", "Shahnoza Qodirova", Role.TEACHER, 1),
+    ("+998900000002", "Superadmin", Role.SUPERADMIN, None),
 ]
 
 COURSES = [
@@ -393,7 +394,8 @@ class Command(BaseCommand):
         grace = get_setting("staff.grace_minutes")
         from apps.staff import selectors as staff_selectors
 
-        for user in User.objects.exclude(role=Role.DIRECTOR).filter(is_active=True):
+        top = (Role.DIRECTOR, Role.SUPERADMIN)
+        for user in User.objects.exclude(role__in=top).filter(is_active=True):
             teacher = user.role == Role.TEACHER  # teachers: expected at their first lesson
             if not teacher:
                 staff.save_schedule(

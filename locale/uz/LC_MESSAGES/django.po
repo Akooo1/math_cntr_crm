@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 10:59+0500\n"
+"POT-Creation-Date: 2026-12-05 10:58+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -61,15 +61,6 @@ msgstr "Parolni almashtirishi shart"
 
 msgid "User"
 msgstr "Foydalanuvchi"
-
-msgid "Director (owner)"
-msgstr "Direktor (Ega)"
-
-msgid "Only an active Direktor can be the owner."
-msgstr "Faqat faol Direktor ega bo'la oladi."
-
-msgid "Make someone else the owner first."
-msgstr "Avval boshqa kishini ega qiling."
 
 #, python-format
 msgid "The password must be at least %(n)d characters long."
@@ -1745,6 +1736,9 @@ msgstr "Filiallar"
 msgid "Extra permissions"
 msgstr "Qo'shimcha ruxsatlar"
 
+msgid "Rights taken away"
+msgstr "Olib qo'yilgan ruxsatlar"
+
 msgid "Lesson"
 msgstr "Dars"
 
@@ -1913,6 +1907,9 @@ msgstr "Sessiya davomiyligi (soat)"
 
 msgid "How long a user stays logged in without activity."
 msgstr "Foydalanuvchi faoliyatsiz qancha vaqt tizimda qoladi."
+
+msgid "Superadmin"
+msgstr "Superadmin"
 
 msgid "Director"
 msgstr "Direktor"
@@ -3092,11 +3089,22 @@ msgstr "Markaz ma'lumotlari ishlatilishi uchun bo'sh qoldiring."
 msgid "Used to log in."
 msgstr "Tizimga kirish uchun ishlatiladi."
 
-msgid "The director works in all branches automatically."
-msgstr "Direktor avtomatik ravishda barcha filiallarda ishlaydi."
+msgid ""
+"The Superadmin works in all branches. A Direktor too, unless the Superadmin "
+"ticks some branches here."
+msgstr ""
+"Superadmin barcha filiallarda ishlaydi. Direktor ham, agar Superadmin bu "
+"yerda ba'zi filiallarni belgilamasa."
 
 msgid "On top of the role, only for this person. The Direktor has all of them."
 msgstr "Lavozimga qo'shimcha, faqat shu xodim uchun. Direktorda hammasi bor."
+
+msgid ""
+"Ticked rights are taken from this person even if their role has them. Only "
+"the Superadmin sets this; the Superadmin can't be limited."
+msgstr ""
+"Belgilangan ruxsatlar roli bersa ham bu xodimdan olib qo'yiladi. Buni faqat "
+"Superadmin belgilaydi; Superadminni cheklab bo'lmaydi."
 
 msgid "Temporary password"
 msgstr "Vaqtinchalik parol"
@@ -3136,6 +3144,12 @@ msgstr "Kim bergan"
 
 msgid "Given at"
 msgstr "Berilgan vaqt"
+
+msgid "Taken away by"
+msgstr "Kim olib qo'ydi"
+
+msgid "Taken away at"
+msgstr "Qachon olib qo'yildi"
 
 msgid "Capacity"
 msgstr "Sig'imi"
@@ -4671,6 +4685,9 @@ msgstr "Telegram ulanishlarini ko'rish"
 msgid "Send messages to parents"
 msgstr "Ota-onalarga xabar yuborish"
 
+msgid "Database backup in Telegram"
+msgstr "Telegramda zaxira nusxa"
+
 msgid "Morning summary in Telegram"
 msgstr "Telegramda ertalabki hisobot"
 
@@ -5238,28 +5255,6 @@ msgid "%(n)s day"
 msgid_plural "%(n)s days"
 msgstr[0] "%(n)s kun"
 msgstr[1] "%(n)s kun"
-
-msgid ""
-"The owner (Ega) is a Direktor who alone can add and change users, their "
-"roles, branches, extra permissions and passwords. Other Direktors keep "
-"everything else."
-msgstr ""
-"Ega — foydalanuvchilar, ularning rollari, filiallari, qo'shimcha ruxsatlari "
-"va parollarini faqat o'zi qo'sha va o'zgartira oladigan Direktor. Boshqa "
-"Direktorlarning qolgan barcha huquqlari saqlanadi."
-
-msgid ""
-"This person stays a Direktor but can no longer manage users, roles and "
-"rights."
-msgstr ""
-"Bu kishi Direktor bo'lib qoladi, lekin foydalanuvchilar, rollar va "
-"ruxsatlarni boshqara olmaydi."
-
-msgid "Make the owner"
-msgstr "Ega qilish"
-
-msgid "Stop being the owner"
-msgstr "Egalikdan voz kechish"
 
 msgid "Branch overrides"
 msgstr "Filiallar uchun alohida ma'lumotlar"

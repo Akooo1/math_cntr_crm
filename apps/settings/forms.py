@@ -64,13 +64,25 @@ class StaffUserForm(StyledForm):
         queryset=Branch.objects.none(),
         required=False,
         widget=forms.CheckboxSelectMultiple,
-        help_text=_("The director works in all branches automatically."),
+        help_text=_(
+            "The Superadmin works in all branches. A Direktor too, unless the Superadmin "
+            "ticks some branches here."
+        ),
     )
     extra_permissions = forms.MultipleChoiceField(
         label=_("Extra permissions"),
         required=False,
         widget=forms.CheckboxSelectMultiple,
         help_text=_("On top of the role, only for this person. The Direktor has all of them."),
+    )
+    denied_permissions = forms.MultipleChoiceField(
+        label=_("Rights taken away"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text=_(
+            "Ticked rights are taken from this person even if their role has them. Only the "
+            "Superadmin sets this; the Superadmin can't be limited."
+        ),
     )
     password = forms.CharField(
         label=_("Temporary password"),
@@ -79,17 +91,37 @@ class StaffUserForm(StyledForm):
         help_text=_("The user must change it at first login."),
     )
 
-    def __init__(self, *args, instance=None, **kwargs):
+    def __init__(self, *args, instance=None, actor=None, **kwargs):
         self.instance = instance
         super().__init__(*args, **kwargs)
         self.fields["branches"].queryset = Branch.objects.filter(is_active=True)
-        from apps.core.permissions import grantable_permissions
+        from apps.core.permissions import (
+            all_permissions,
+            grantable_permissions,
+            is_superadmin,
+            superadmin_exists,
+        )
 
         self.fields["extra_permissions"].choices = [
             (p.code, p.label) for p in grantable_permissions()
         ]
+        # The Superadmin role is offered to the Superadmin, and to a Direktor while nobody
+        # is the Superadmin yet (to start; SPEC §33).
+        may_make = is_superadmin(actor) or (
+            getattr(actor, "role", None) == Role.DIRECTOR and not superadmin_exists()
+        )
+        if not may_make and not (instance is not None and instance.is_superadmin):
+            self.fields["role"].choices = [c for c in Role.choices if c[0] != Role.SUPERADMIN]
+        if is_superadmin(actor):
+            self.fields["denied_permissions"].choices = [
+                (p.code, p.label) for p in all_permissions() if not p.owner_only
+            ]
+        else:
+            del self.fields["denied_permissions"]
         if instance is not None:
             self.initial["extra_permissions"] = sorted(instance.granted_permissions)
+            if "denied_permissions" in self.fields:
+                self.initial["denied_permissions"] = sorted(instance.denied_permissions)
             del self.fields["password"]
             self.initial.update(
                 full_name=instance.full_name,
@@ -109,7 +141,8 @@ class StaffUserForm(StyledForm):
 
     def clean(self):
         data = super().clean()
-        if data.get("role") and data["role"] != Role.DIRECTOR and not data.get("branches"):
+        top = (Role.DIRECTOR, Role.SUPERADMIN)
+        if data.get("role") and data["role"] not in top and not data.get("branches"):
             self.add_error("branches", _("Choose at least one branch."))
         return data
 

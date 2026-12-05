@@ -8,5 +8,5 @@
       <span class="badge {% if lead.next_follow_up_at < now %}bg-rose-100 text-rose-800{% else %}bg-amber-50 text-amber-800{% endif %}">{% icon "clock" "w-3.5 h-3.5 mr-1" %}{{ lead.next_follow_up_at|sana }}</span>
     {% endif %}
   </div>
-  <p class="mt-2 text-xs text-slate-500">{% if lead.manager %}{{ lead.manager.full_name }}{% endif %}{% if user.is_director and not request.branch_filter %}{% if lead.manager %} · {% endif %}{{ lead.branch.name }}{% endif %}</p>
+  <p class="mt-2 text-xs text-slate-500">{% if lead.manager %}{{ lead.manager.full_name }}{% endif %}{% if user.all_branches and not request.branch_filter %}{% if lead.manager %} · {% endif %}{{ lead.branch.name }}{% endif %}</p>
 </a>

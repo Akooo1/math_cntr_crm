@@ -9,6 +9,7 @@ All passwords: **demo12345**
 | Phone (login) | Role | Name | Branch |
 |---|---|---|---|
 | +998 90 000 00 01 | Direktor | Dilnoza Karimova | all |
+| +998 90 000 00 02 | Superadmin | Superadmin | all (manages users; can limit Direktors) |
 | +998 90 000 00 11 | Filial administratori | Aziza Yusupova | Chilonzor |
 | +998 90 000 00 12 | Sotuv menejeri | Sardor Rahimov | Chilonzor |
 | +998 90 000 00 13 | O'qituvchi | Nodir Tursunov | Chilonzor |

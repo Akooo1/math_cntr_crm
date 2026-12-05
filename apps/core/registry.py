@@ -18,7 +18,10 @@ class NavItem:
     role_priority: dict | None = None
 
     def priority_for(self, role: str) -> int:
-        return (self.role_priority or {}).get(role, self.mobile_priority)
+        priorities = self.role_priority or {}
+        if role == "superadmin" and role not in priorities:
+            role = "director"  # the Superadmin's phone bar is the Direktor's
+        return priorities.get(role, self.mobile_priority)
 
 
 @dataclass(frozen=True)

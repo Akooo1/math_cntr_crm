@@ -13,7 +13,13 @@ from . import audit_display, excel, global_search, listing
 from .forms import StyledForm, UzDateField
 from .middleware import BRANCH_FILTER_SESSION_KEY, BRANCH_PARAM
 from .models import AuditLog
-from .permissions import accessible_branch_ids, has_perm, login_required, perm_required
+from .permissions import (
+    accessible_branch_ids,
+    has_perm,
+    login_required,
+    perm_required,
+    scope_by_branch,
+)
 from .registry import registry
 
 
@@ -88,13 +94,15 @@ class AuditFilterForm(StyledForm):
     date_from = UzDateField(label=_("From"), required=False)
     date_to = UzDateField(label=_("To"), required=False)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["actor"].queryset = get_user_model().objects.order_by("full_name")
+        ids = accessible_branch_ids(user) if user is not None else None
+        people = get_user_model().objects.order_by("full_name")
+        if ids is not None:  # a branch-limited Direktor: people of those branches (§33)
+            people = people.filter(branch_links__branch_id__in=ids).distinct()
+        self.fields["actor"].queryset = people
         self.fields["actor"].empty_label = _("All users")
-        branches = (
-            registry.branch_options_provider(None) if registry.branch_options_provider else []
-        )
+        branches = registry.branch_options_provider(ids) if registry.branch_options_provider else []
         self.fields["branch"].choices = [("", _("All branches"))] + [
             (b.id, b.name) for b in branches
         ]
@@ -113,8 +121,11 @@ def audit_log(request):
     data = request.GET.copy()
     if "branch" not in data and request.branch_filter:
         data["branch"] = str(request.branch_filter)  # no branch chosen here: the top bar's
-    form = AuditFilterForm(data or None)
-    qs = AuditLog.objects.select_related("actor")
+    # A Direktor limited to some branches sees only those branches' entries; center-wide
+    # entries (no branch) stay with the people who see every branch (SPEC §33).
+    base = scope_by_branch(AuditLog.objects.all(), request.user, field="branch_id")
+    form = AuditFilterForm(data or None, user=request.user)
+    qs = base.select_related("actor")
     if form.is_valid():
         data = form.cleaned_data
         if data["actor"]:
@@ -127,7 +138,8 @@ def audit_log(request):
             qs = qs.filter(created_at__date__gte=data["date_from"])
         if data["date_to"]:
             qs = qs.filter(created_at__date__lte=data["date_to"])
-    branches = registry.branch_options_provider(None) if registry.branch_options_provider else []
+    ids = accessible_branch_ids(request.user)
+    branches = registry.branch_options_provider(ids) if registry.branch_options_provider else []
     branch_names = {b.id: b.name for b in branches}
     if request.GET.get("excel"):
         rows = []
@@ -164,7 +176,7 @@ def audit_log(request):
     filtered = listing.active_filters(
         request, ["actor", "branch", "entity_type", "date_from", "date_to"]
     )
-    totals = listing.totals(AuditLog.objects.all(), qs if filtered else None)
+    totals = listing.totals(base, qs if filtered else None)
     page, query = listing.paginate(request, qs)
     entries = [
         {

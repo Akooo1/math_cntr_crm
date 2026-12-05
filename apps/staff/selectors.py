@@ -21,7 +21,11 @@ STATUS_ORDER = ["not_yet", "late", "on_time", "no_schedule", "day_off"]
 
 def staff(user=None, branch_id: int | None = None):
     """Employees who mark arrival: everyone active except the Direktor."""
-    qs = get_user_model().objects.filter(is_active=True).exclude(role=Role.DIRECTOR)
+    qs = (
+        get_user_model()
+        .objects.filter(is_active=True)
+        .exclude(role__in=(Role.DIRECTOR, Role.SUPERADMIN))
+    )
     ids = accessible_branch_ids(user) if user is not None else None
     if ids is not None:
         qs = qs.filter(branch_links__branch_id__in=ids)

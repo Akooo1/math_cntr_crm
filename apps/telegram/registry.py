@@ -14,6 +14,8 @@ register_permission(
     "telegram.view", _("See Telegram connections"), {Role.DIRECTOR, Role.BRANCH_ADMIN}
 )
 register_permission("telegram.send", _("Send messages to parents"), {Role.DIRECTOR})
+# The nightly database backup (SPEC §18): the Direktor's; the Superadmin can take it away.
+register_permission("telegram.backup", _("Database backup in Telegram"), {Role.DIRECTOR})
 # The 09:30 staff summary: the Direktor's; can be given to individual people (SPEC §31).
 register_permission(
     "telegram.morning_summary", _("Morning summary in Telegram"), {Role.DIRECTOR}, grantable=True

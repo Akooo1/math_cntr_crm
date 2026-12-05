@@ -18,7 +18,7 @@
         <p class="text-sm text-slate-600">{{ g.course.name }}</p>
         <p class="mt-1 text-sm text-slate-500">{{ g.teacher.full_name }}{% if g.room %} · {{ g.room.name }}{% endif %}</p>
         <p class="mt-1 text-sm text-slate-500">{% include "students/_schedule.html" with slots=g.slots.all %}</p>
-        {% if user.is_director and not request.branch_filter %}<p class="mt-1 text-xs text-slate-500">{{ g.branch.name }}</p>{% endif %}
+        {% if user.all_branches and not request.branch_filter %}<p class="mt-1 text-xs text-slate-500">{{ g.branch.name }}</p>{% endif %}
       </a>
     {% empty %}<div class="card md:col-span-2 xl:col-span-3">{% if can_manage and show != 'tugagan' %}{% url 'students:group_create' as add %}{% include "components/empty.html" with icon="book" title=_("No groups yet.") text=_("Create a group, set its schedule, then enroll students.") url=add label=_("New group") %}{% else %}{% include "components/empty.html" with icon="book" title=_("No groups yet.") %}{% endif %}</div>{% endfor %}
   </div>

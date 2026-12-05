@@ -4,15 +4,13 @@ import datetime as dt
 import logging
 import time
 
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.billing import selectors as billing_selectors
 from apps.core import dates, money, phone
-from apps.core.permissions import accessible_branch_ids, has_perm, require_perm
-from apps.core.roles import Role
+from apps.core.permissions import accessible_branch_ids, has_perm, require_perm, system_reader
 from apps.core.system_settings import get_setting
 from apps.settings.selectors import receipt_details
 from apps.staff import selectors as staff_selectors
@@ -26,10 +24,8 @@ PAUSE = 0.05  # stay far below Telegram's 30 messages per second
 
 
 def _director():
-    """Scheduled jobs read with the Direktor's scope (they see every branch)."""
-    return (
-        get_user_model().objects.filter(role=Role.DIRECTOR, is_active=True).order_by("pk").first()
-    )
+    """Scheduled jobs read with the Superadmin's scope, else a Direktor's (every branch)."""
+    return system_reader()
 
 
 def deliver(chat: Chat, kind: str, text: str, student=None) -> Message:

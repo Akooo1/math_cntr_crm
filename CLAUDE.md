@@ -196,7 +196,8 @@ Inside a module:
 | Parent menu (bot) / next payment / next lesson | Menyu / Keyingi to'lov / Keyingi dars |
 | Extra permissions (per person) / from the lesson schedule | Qo'shimcha ruxsatlar / Dars jadvalidan |
 | Database backup (nightly / before an update) | Zaxira nusxa (kechki / yangilanishdan oldin) |
-| Owner (above Direktor) | Ega |
+| Owner (above Direktor; replaced by Superadmin, §33) | Ega |
+| Superadmin (role above Direktors) / rights taken away | Superadmin / Olib qo'yilgan ruxsatlar |
 | Reopen the day (Kassa) | Kunni qayta ochish |
 | Salary advance (not a student's Avans) / still to pay | Maosh avansi / Berilishi kerak |
 | Already registered / add anyway | Allaqachon ro'yxatdan o'tgan / Baribir qo'shish |
@@ -213,9 +214,12 @@ Add new terms here before using them in the UI.
 
 ## Building blocks that already exist (use them, don't re-invent)
 
-- `core.permissions`: `register_permission` (`owner_only=True`: only the owner (Ega) has it, every
-  Direktor while nobody is the owner; `grantable=True`: the Direktor may give it to
-  individual people in Sozlamalar → Foydalanuvchilar; `has_perm` = role or grant),
+- `core.permissions`: `register_permission` (`owner_only=True`: only the Superadmin has it, every
+  Direktor while nobody is the Superadmin; `grantable=True`: the Direktor may give it to
+  individual people in Sozlamalar → Foydalanuvchilar; `has_perm` = Superadmin (every Direktor
+  right), else not taken away (`denied_permissions`, SPEC §33) and role or grant),
+  `is_superadmin`, `system_reader()` (whose scope scheduled jobs read with),
+  `user.all_branches` (not "is Direktor": a Direktor can be limited to branches),
   `has_perm`, `require_perm`, `perm_required` (view decorator), `scope_by_branch`,
   `ensure_branch_access` (404), `accessible_branch_ids`. `SettingsSection.permission` guards
   each Sozlamalar page.
@@ -341,6 +345,10 @@ Add new terms here before using them in the UI.
 
 - Enforce role and branch scope on the server, in services and selectors. Hiding a button is never the protection.
 - An object outside the user's scope returns 404.
+- Roles: Superadmin (SPEC §33) above Direktor, Filial administratori, Sotuv menejeri,
+  O'qituvchi. Never test `role == Direktor` to mean "sees every branch": use
+  `accessible_branch_ids()` / `user.all_branches`. The permission matrix has a Superadmin
+  column (same as the Direktor's).
 - Financial fields never reach Sotuv menejeri (only the derived `payment_status`) or O'qituvchi (nothing), with owner-approved exceptions: a teacher sees their own salary sheet (students' payments to their groups and their share), and administrators and sales managers see their own salary sheet (fixed pay, bonuses; no student data). See SPEC §13, §20.
 - Every new URL must be added to `tests/test_permission_matrix.py` with the expected result for all four roles, in and out of branch. CI fails on unlisted URLs.
 - Django admin is dev-only. Never expose it in production.

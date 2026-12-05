@@ -67,7 +67,7 @@
       <tbody class="divide-y divide-slate-100">
         {% for s in page %}
           <tr class="hover:bg-surface-2">
-            <td class="table-cell font-medium"><a class="hover:text-sky-700" href="{% url 'students:detail' s.pk %}">{{ s.full_name }}</a>{% if user.is_director and not request.branch_filter %}<p class="text-xs font-normal text-slate-500">{{ s.branch.name }}</p>{% endif %}</td>
+            <td class="table-cell font-medium"><a class="hover:text-sky-700" href="{% url 'students:detail' s.pk %}">{{ s.full_name }}</a>{% if user.all_branches and not request.branch_filter %}<p class="text-xs font-normal text-slate-500">{{ s.branch.name }}</p>{% endif %}</td>
             <td class="table-cell tabular-nums">{{ s.phone|telefon|default:"—" }}</td>
             <td class="table-cell">{{ s.parent_name|default:"" }}<p class="tabular-nums text-slate-500">{{ s.parent_phone|telefon }}</p></td>
             <td class="table-cell">{% for e in s.open_enrollments %}<span class="badge {% if e.status == 'frozen' %}bg-sky-100 text-sky-800{% else %}bg-slate-100 text-slate-700{% endif %} mr-1">{{ e.group.name }}</span>{% empty %}<span class="badge bg-amber-100 text-amber-900">{% translate "Awaiting enrollment" %}</span>{% endfor %}</td>

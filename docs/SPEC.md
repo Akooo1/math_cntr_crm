@@ -1561,6 +1561,7 @@ trigger `billing_payment_closed_day()` counts only closes in force. Every reopen
 that day's Kassa and audited (`billing.cash_day.reopen`).
 
 ### 24.4 The owner (Ega)
+**Replaced by the Superadmin role (§33, 05.12.2026).** Kept for history:
 `accounts_user.is_owner` (bool). The owner is a Direktor who alone manages users, roles,
 branches, extra permissions and passwords (`accounts.users.manage`, `owner_only=True` in
 `core.permissions`). Until anyone is the owner, every Direktor has it; a Direktor makes
@@ -1856,4 +1857,41 @@ Owner's decisions:
   balance.
 - Not changed: past leaves that lost a §26.1 discount stay as they are (append-only); the
   Direktor can correct one with "Tuzatish".
+
+---
+
+## 33. Superadmin above every Direktor (owner's request)
+
+Owner's decisions (05.12.2026): a separate role **Superadmin** (fifth role, Uzbek "Superadmin")
+that controls everything, also the Direktors. It replaces the owner (Ega, §24.4).
+
+- **Rights.** The Superadmin holds every right a Direktor can hold plus the owner-only ones
+  (managing users, roles, branches, passwords and rights; deleting a payment, §30), in every
+  branch. Not the staff's own pages (Keldim, Maoshim): the Superadmin isn't staff (no
+  arrival, no salary). Nobody can limit the Superadmin. `core.permissions.has_perm`.
+- **Owner-only rights** go to the Superadmin; while nobody is the Superadmin, every Direktor
+  has them (as before with the owner).
+- **Becoming the Superadmin.** The Superadmin gives the role (Sozlamalar → Foydalanuvchilar →
+  role). While nobody is one, a Direktor may give it (to themselves or to a new account) to
+  start. Nobody changes their own role or deactivates themselves, so the last Superadmin
+  can't be removed. Only the Superadmin edits, resets the password of or deactivates a
+  Superadmin. The migration made every active owner (Ega) the Superadmin
+  (`accounts.user.superadmin_from_owner`); `accounts_user.is_owner` is no longer read.
+- **Rights taken away** (`accounts_user_permission_denial`: user, code, denied_by, denied_at;
+  unique per user and code). On a person's form the Superadmin ticks "Olib qo'yilgan
+  ruxsatlar" from every right except the owner-only ones. A taken-away right wins over the
+  role and over extra permissions. Works for any role, Direktors included; never for the
+  Superadmin. Audited as `accounts.user.denials` (before / after).
+- **A Direktor limited to branches.** On a Direktor's form the Superadmin may tick branches;
+  none ticked = all branches (as before). A limited Direktor sees only those branches
+  everywhere (`accessible_branch_ids`), the audit log only their branches' entries, and the
+  top bar says "Barcha filiallarim". Only the Superadmin limits a Direktor. Center-wide
+  settings stay editable by a limited Direktor who keeps "Sozlamalarni boshqarish"; take that
+  right away if needed.
+- **Database backup** (§18) is now a right, `telegram.backup` "Telegramda zaxira nusxa"
+  (Direktor), and goes only to people with it who see every branch (the file holds all
+  branches).
+- Scheduled jobs read with the Superadmin's scope, else the first Direktor's
+  (`core.permissions.system_reader`).
+- Demo data: "+998 90 000 00 02", Superadmin.
 

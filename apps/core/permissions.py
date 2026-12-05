@@ -64,8 +64,14 @@ def has_perm(user, code: str) -> bool:
     if user is None or not getattr(user, "is_authenticated", False) or not user.is_active:
         return False
     perm = get_permission(code)
+    if is_superadmin(user):
+        # Every right a Direktor can hold, plus the owner-only ones; never limited (SPEC §33).
+        # Not the staff's own pages (Keldim, Maoshim): the Superadmin isn't staff.
+        return perm.owner_only or Role.DIRECTOR in perm.roles
+    if code in getattr(user, "denied_permissions", ()):
+        return False  # taken away from this person by the Superadmin
     if perm.owner_only:
-        return is_director(user) and (getattr(user, "is_owner", False) or not owner_exists())
+        return is_director(user) and not superadmin_exists()
     if user.role in perm.roles:
         return True
     # Given to this person by the Direktor (only grantable permissions count).
@@ -81,20 +87,49 @@ def is_director(user) -> bool:
     return getattr(user, "role", None) == Role.DIRECTOR
 
 
-def owner_exists() -> bool:
-    """Is any active account the owner (Ega)? Until one is, Direktors act as owners."""
+def is_superadmin(user) -> bool:
+    return getattr(user, "role", None) == Role.SUPERADMIN
+
+
+def is_top(user) -> bool:
+    """A Direktor or the Superadmin: the people who run the center (not staff)."""
+    return getattr(user, "role", None) in (Role.DIRECTOR, Role.SUPERADMIN)
+
+
+def superadmin_exists() -> bool:
+    """Is any active account the Superadmin? Until one is, Direktors hold the owner-only
+    rights (managing users, deleting payments)."""
     from django.contrib.auth import get_user_model
 
-    return get_user_model().objects.filter(is_owner=True, is_active=True).exists()
+    return get_user_model().objects.filter(role=Role.SUPERADMIN, is_active=True).exists()
+
+
+owner_exists = superadmin_exists  # the owner (Ega, SPEC §24) became the Superadmin (§33)
+
+
+def system_reader():
+    """Whose scope scheduled jobs read with: the Superadmin (never limited), else the first
+    active Direktor."""
+    from django.contrib.auth import get_user_model
+
+    users = get_user_model().objects.filter(is_active=True)
+    return (
+        users.filter(role=Role.SUPERADMIN).order_by("pk").first()
+        or users.filter(role=Role.DIRECTOR).order_by("pk").first()
+    )
 
 
 # --- Branch scoping ---------------------------------------------------------------
 
 
 def accessible_branch_ids(user) -> set[int] | None:
-    """None means every branch (Direktor). Otherwise the set of the user's branch ids."""
-    if is_director(user):
+    """None means every branch: the Superadmin, and a Direktor the Superadmin didn't limit
+    to some branches (SPEC §33). Otherwise the set of the user's branch ids."""
+    if is_superadmin(user):
         return None
+    if is_director(user):
+        ids = set(user.branch_ids)
+        return ids or None
     return set(user.branch_ids)
 
 

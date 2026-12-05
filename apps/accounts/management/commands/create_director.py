@@ -37,7 +37,7 @@ class Command(BaseCommand):
         self, *args, phone, name, password=None, if_none=False, must_change=False, **options
     ):
         User = get_user_model()
-        if if_none and User.objects.filter(role=Role.DIRECTOR).exists():
+        if if_none and User.objects.filter(role__in=(Role.DIRECTOR, Role.SUPERADMIN)).exists():
             return
         try:
             number = phones.normalize(phone)

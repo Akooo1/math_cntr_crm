@@ -114,26 +114,6 @@ def _reset_password_view(request, section, user):
     )
 
 
-def _owner_view(request, section, user):
-    """Make this Direktor the owner (Ega), or take it back (SPEC §24)."""
-    from apps.accounts import services as account_services
-
-    making = not user.is_owner
-    if request.method == "POST":
-        try:
-            account_services.set_owner(actor=request.user, user=user, owner=making)
-        except ValidationError as exc:
-            messages.error(request, " ".join(exc.messages))
-        else:
-            messages.success(request, gettext("Saved."))
-        return redirect("settings:section_list", slug=section.slug)
-    return render(
-        request,
-        "settings/owner_confirm.html",
-        {"section": section, "person": user, "making": making},
-    )
-
-
 class UserSection(SettingsSection):
     slug = "foydalanuvchilar"
     title = _("Users")
@@ -155,19 +135,14 @@ class UserSection(SettingsSection):
     permission = "accounts.users.manage"
     actions = {
         "parol": (_("Reset password"), _reset_password_view),
-        "ega": (_("Owner"), _owner_view),
     }
 
     def action_visible(self, request, obj, key):
-        if key != "ega":
-            return True
-        from apps.core.permissions import owner_exists
+        # Only the Superadmin touches a Superadmin's account (SPEC §33).
+        return not obj.is_superadmin or request.user.is_superadmin
 
-        if not obj.is_director or not obj.is_active:
-            return False
-        if owner_exists():
-            return request.user.is_owner
-        return obj.pk == request.user.pk  # nobody is the owner yet: "make me the owner"
+    def can_edit(self, request, obj):
+        return not obj.is_superadmin or request.user.is_superadmin
 
     @property
     def model(self):
@@ -177,22 +152,25 @@ class UserSection(SettingsSection):
         return get_user_model().objects.prefetch_related("branch_links__branch")
 
     def list_queryset(self, request):
-        """With a branch picked: its people, plus the Direktor (who works in every branch)."""
+        """With a branch picked: its people, plus the Superadmin and the Direktors who work
+        there (every Direktor not limited to some branches works in all of them)."""
         qs = self.get_queryset(request)
         if request.branch_filter is None:
             return qs
         return qs.filter(
-            Q(branch_links__branch_id=request.branch_filter) | Q(role=Role.DIRECTOR)
+            Q(branch_links__branch_id=request.branch_filter)
+            | Q(role=Role.SUPERADMIN)
+            | Q(role=Role.DIRECTOR, branch_links__isnull=True)
         ).distinct()
 
     def get_form(self, request, instance=None, data=None):
-        return StaffUserForm(data=data, instance=instance)
+        return StaffUserForm(data=data, instance=instance, actor=request.user)
 
     def save(self, request, form):
         return services.save_staff_user(actor=request.user, form=form, instance=form.instance)
 
     def can_toggle(self, request, obj):
-        return obj.pk != request.user.pk
+        return obj.pk != request.user.pk and (not obj.is_superadmin or request.user.is_superadmin)
 
     def toggle(self, request, obj):
         services.set_user_active(actor=request.user, user=obj, active=not obj.is_active)

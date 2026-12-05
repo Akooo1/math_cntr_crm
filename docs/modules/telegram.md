@@ -68,7 +68,7 @@ its manager's staff chat after commit (message kind `alert`; setting `alerts.lea
 | Morning summary | staff chats with `telegram.morning_summary`; a non-Direktor sees only their branches' staff |
 | Missed lessons: what was done | staff chats with `alerts.absence_notes` whose branches include the warning's (not the closer) |
 | Lead not contacted | the lead's manager (`alerts.lead_telegram`) |
-| Database backup | Direktors only (`services.backup`) |
+| Database backup | people with `telegram.backup` who see every branch (`services.backup`, SPEC §33) |
 
 `services.sending.staff_chats_with(code)` picks the connected staff chats by right.
 

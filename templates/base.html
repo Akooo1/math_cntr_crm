@@ -65,7 +65,7 @@
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <label class="sr-only" for="branch-switch">{% translate "Branch" %}</label>
           <select id="branch-switch" name="branch" data-autosubmit class="input branch-select w-full max-w-[12rem] py-1.5 text-sm">
-            <option value="">{% if user.is_director %}{% translate "All branches" %}{% else %}{% translate "All my branches" %}{% endif %}</option>
+            <option value="">{% if user.all_branches %}{% translate "All branches" %}{% else %}{% translate "All my branches" %}{% endif %}</option>
             {% for b in branch_options.branches %}<option value="{{ b.id }}" {% if branch_options.current == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
           </select>
         </form>

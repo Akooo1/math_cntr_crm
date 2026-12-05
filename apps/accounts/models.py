@@ -27,7 +27,8 @@ class User(AbstractBaseUser):
     phone = models.CharField(_("Phone"), max_length=13, unique=True)
     full_name = models.CharField(_("Full name"), max_length=150)
     role = models.CharField(_("Role"), max_length=20, choices=Role.choices)
-    # The owner (Ega): a Direktor who alone manages users, roles and rights (SPEC §24).
+    # The owner (Ega, SPEC §24). Replaced by the Superadmin role (§33): the migration made
+    # every owner a Superadmin; nothing reads this any more.
     is_owner = models.BooleanField(_("Owner"), default=False)
     is_active = models.BooleanField(_("Active"), default=True)
     must_change_password = models.BooleanField(_("Must change password"), default=True)
@@ -71,16 +72,33 @@ class User(AbstractBaseUser):
 
     def clear_grants_cache(self):
         self.__dict__.pop("_grants_cache", None)
+        self.__dict__.pop("_denials_cache", None)
+
+    @property
+    def denied_permissions(self) -> frozenset[str]:
+        """Permission codes the Superadmin took away from this person (rows of
+        accounts_user_permission_denial; docs/SPEC.md §33)."""
+        cached = getattr(self, "_denials_cache", None)
+        if cached is None:
+            cached = frozenset(self.permission_denials.values_list("code", flat=True))
+            self._denials_cache = cached
+        return cached
 
     @property
     def is_director(self) -> bool:
         return self.role == Role.DIRECTOR
 
     @property
-    def role_label(self) -> str:
-        """The role as shown in lists: the owner is "Direktor (Ega)"."""
-        from django.utils.translation import gettext as _
+    def is_superadmin(self) -> bool:
+        return self.role == Role.SUPERADMIN
 
-        if self.is_owner and self.is_director:
-            return _("Director (owner)")
+    @property
+    def all_branches(self) -> bool:
+        """Works in every branch: the Superadmin, or a Direktor not limited to some."""
+        from apps.core.permissions import accessible_branch_ids
+
+        return accessible_branch_ids(self) is None
+
+    @property
+    def role_label(self) -> str:
         return self.get_role_display()

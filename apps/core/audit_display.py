@@ -50,6 +50,8 @@ LABELS = {
     "updated_at": _("Updated at"),
     "branches": _("Branches"),
     "permissions": _("Extra permissions"),
+    "denied": _("Rights taken away"),
+    "users": _("Users"),
     "kind": _("Type"),
     "value": _("Value"),
     "amount": _("Amount"),

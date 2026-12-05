@@ -4,7 +4,6 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, InternalError, connection, transaction
 
-from apps.accounts import services as accounts
 from apps.billing import selectors, services
 from apps.billing.models import Allocation, Payment
 from apps.billing.services.cash import day_report
@@ -98,14 +97,13 @@ def test_only_the_owner(director, admin_a, student, enrolled, cash, branch_a):
     p = pay(admin_a, student, 450_000, cash)
     with pytest.raises(PermissionDenied):
         services.payments.delete_payment(actor=admin_a, payment=p, reason="x")
-    other = UserFactory(role=Role.DIRECTOR, branches=[branch_a])
-    accounts.set_owner(actor=director, user=director, owner=True)
-    director.refresh_from_db()
-    with pytest.raises(PermissionDenied):  # once someone is the Ega, other Direktors can't
-        services.payments.delete_payment(actor=other, payment=p, reason="x")
-    services.payments.delete_payment(actor=director, payment=p, reason="x")
-    with pytest.raises(ValidationError):
+    UserFactory(role=Role.DIRECTOR, branches=[branch_a])  # another Direktor
+    boss = UserFactory(role=Role.SUPERADMIN)
+    with pytest.raises(PermissionDenied):  # once someone is the Superadmin, Direktors can't
         services.payments.delete_payment(actor=director, payment=p, reason="x")
+    services.payments.delete_payment(actor=boss, payment=p, reason="x")
+    with pytest.raises(ValidationError):
+        services.payments.delete_payment(actor=boss, payment=p, reason="x")
 
 
 def test_screen(director, admin_a, student, enrolled, cash, login):
