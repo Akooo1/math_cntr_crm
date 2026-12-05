@@ -44,6 +44,8 @@ def _telegram_view(request, section):
             return redirect("settings:section_list", slug=section.slug)
         elif action == "summary":
             r = services.send_morning_summary(force_actor=request.user)
+        elif action == "warnings":
+            r = services.send_daily_warnings(force_actor=request.user)
         else:
             return redirect("settings:section_list", slug=section.slug)
         messages.info(

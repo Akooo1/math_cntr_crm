@@ -52,6 +52,7 @@ class Message(models.Model):
         REPLY = "reply", _("Bot reply")
         BACKUP = "backup", _("Database backup")
         ALERT = "alert", _("Warning")
+        WARNINGS = "daily_warnings", _("Daily warnings")
 
     class Status(models.TextChoices):
         SENT = "sent", _("Sent")

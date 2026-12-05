@@ -69,8 +69,8 @@ def dump() -> bytes:
 
 
 def director_chats():
-    """Who gets the database backup: people with `telegram.backup` (Direktors by role, the
-    Superadmin) who see every branch, since the file holds all branches' data (SPEC §33)."""
+    """Who gets the database backup: the Superadmin (every Direktor while nobody is one),
+    and only someone who sees every branch, since the file holds all branches (SPEC §34)."""
     chats = Chat.objects.filter(
         kind=Chat.Kind.STAFF, is_active=True, user__is_active=True
     ).select_related("user")

@@ -52,7 +52,11 @@ def bot_messages_for(user) -> list[str]:
     gets = []
     if has_perm(user, "telegram.morning_summary"):
         gets.append(_("Morning summary at 09:30 (staff attendance)"))
-    if has_perm(user, "alerts.absence_notes"):
+    if has_perm(user, "telegram.daily_warnings"):
+        gets.append(
+            _("Every morning: yesterday's absences, new warnings and what was done (my branches)")
+        )
+    elif has_perm(user, "alerts.absence_notes"):
         gets.append(_("Missed lessons: what was done"))
     leads_on = get_setting("alerts.lead_telegram") and get_setting("alerts.lead_hours")
     if has_perm(user, "crm.leads.edit") and leads_on:

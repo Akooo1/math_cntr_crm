@@ -11,6 +11,7 @@ repeats).
 | What | Where | When |
 |---|---|---|
 | Polling bot: /start, phone sharing, /stop, staff links | container `bot`: `manage.py telegram_bot` | always |
+| Daily warnings (yesterday's absences, new warnings, notes; SPEC §34) | cron: `manage.py telegram_send warnings` | 09:00 |
 | Morning summary to everyone with `telegram.morning_summary` | cron: `manage.py telegram_send summary` | 09:30 |
 | Debt reminders to parents | cron: `manage.py telegram_send debts` | 10:00 |
 
@@ -38,6 +39,8 @@ of one student (link on the student profile). `services.parents.render()` fills
 | `telegram.view` | Direktor, Filial administratori (student profile badge) |
 | `telegram.send` | Direktor (messages to parents from templates) |
 | `telegram.morning_summary` | Direktor; grantable per person (SPEC §31) |
+| `telegram.daily_warnings` | Direktor; grantable per person (SPEC §34) |
+| `telegram.backup` | Superadmin (owner-only; every Direktor while nobody is the Superadmin) |
 
 ## Settings
 `telegram.debt_reminders` (0 = off), `telegram.debt_min_days` (3),
@@ -66,9 +69,10 @@ its manager's staff chat after commit (message kind `alert`; setting `alerts.lea
 | Message | Goes to |
 |---|---|
 | Morning summary | staff chats with `telegram.morning_summary`; a non-Direktor sees only their branches' staff |
-| Missed lessons: what was done | staff chats with `alerts.absence_notes` whose branches include the warning's (not the closer) |
+| Missed lessons: what was done | at once: staff chats with `alerts.absence_notes` whose branches include the warning's (not the closer), except people with `telegram.daily_warnings` (they get it next morning) |
+| Daily warnings | staff chats with `telegram.daily_warnings`, their branches (`services.daily`) |
 | Lead not contacted | the lead's manager (`alerts.lead_telegram`) |
-| Database backup | people with `telegram.backup` who see every branch (`services.backup`, SPEC §33) |
+| Database backup | the Superadmin (`telegram.backup`, owner-only; every Direktor while nobody is the Superadmin; SPEC §34) |
 
 `services.sending.staff_chats_with(code)` picks the connected staff chats by right.
 

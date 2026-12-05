@@ -10,15 +10,16 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
   rehearsed on a copy: only `billing_allocation`, one audit entry and `django_migrations`
   changed).
 - Work branch `claude/loving-maxwell-zpttv5`: SPEC §33 (Superadmin role above Direktors,
-  rights taken away per person, a Direktor limited to branches, backups as a right) built and
-  tested, **not on `main`**.
+  rights taken away per person, a Direktor limited to branches) and §34 (backups to the
+  Superadmin only, Direktors' daily warnings at 09:00) built and tested, **not on `main`**.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
 
 ## Waiting for the owner
 
-1. §33 waits for "main". Before it: the release checklist WITH the rehearsal (migrations
+1. §33 + §34 wait for "main". The Superadmin must connect Telegram, or database updates stop
+   at the backup (safety lock). Before it: the release checklist WITH the rehearsal (migrations
    accounts 0003 (role choices + owners become Superadmin) and settings 0004 (new table);
    on a copy nothing but `accounts_user.role` of an owner, one audit entry and Django's
    tables may change). After release: whoever is the Ega is now the Superadmin. If nobody

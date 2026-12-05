@@ -147,7 +147,7 @@ def test_scheduled_jobs_read_as_the_superadmin(boss, director):
     assert system_reader() == boss
 
 
-def test_backup_goes_only_to_people_who_see_every_branch(boss, director, branch_a):
+def test_backup_goes_only_to_the_superadmin(boss, director, branch_a):
     import datetime as dt
 
     from apps.settings.models import UserBranch, UserPermissionDenial
@@ -165,7 +165,7 @@ def test_backup_goes_only_to_people_who_see_every_branch(boss, director, branch_
             user=u,
             connected_at=dt.datetime(2026, 12, 1, tzinfo=dt.UTC),
         )
-    assert {c.user for c in director_chats()} == {boss, director}
+    assert {c.user for c in director_chats()} == {boss}  # the Superadmin only (SPEC §34)
 
 
 def test_an_owner_becomes_the_superadmin(director):

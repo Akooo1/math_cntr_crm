@@ -65,10 +65,15 @@ def _send_absence_note(task_id: int) -> None:
     task = Task.objects.select_related("student", "group", "closed_by").filter(pk=task_id).first()
     if task is None or not task.close_note:
         return
+    from apps.core.permissions import has_perm
+
+    # People who get the daily warnings read the note there the next morning (SPEC §34).
     chats = [
         c
         for c in staff_chats_with("alerts.absence_notes")
-        if c.user_id != task.closed_by_id and can_access_branch(c.user, task.branch_id)
+        if c.user_id != task.closed_by_id
+        and can_access_branch(c.user, task.branch_id)
+        and not has_perm(c.user, "telegram.daily_warnings")
     ]
     with translation.override(settings.LANGUAGE_CODE):
         text = _("Missed lessons: %(student)s (%(group)s).\n%(who)s: %(note)s") % {

@@ -1888,10 +1888,38 @@ that controls everything, also the Direktors. It replaces the owner (Ega, §24.4
   top bar says "Barcha filiallarim". Only the Superadmin limits a Direktor. Center-wide
   settings stay editable by a limited Direktor who keeps "Sozlamalarni boshqarish"; take that
   right away if needed.
-- **Database backup** (§18) is now a right, `telegram.backup` "Telegramda zaxira nusxa"
-  (Direktor), and goes only to people with it who see every branch (the file holds all
-  branches).
+- **Database backup** (§18) is now a right, `telegram.backup` "Telegramda zaxira nusxa";
+  §34 makes it the Superadmin's only.
 - Scheduled jobs read with the Superadmin's scope, else the first Direktor's
   (`core.permissions.system_reader`).
 - Demo data: "+998 90 000 00 02", Superadmin.
+
+---
+
+## 34. Telegram: backups to the Superadmin, daily warnings to Direktors (owner's request)
+
+Owner's decisions (05.12.2026):
+
+- **Database backup only to the Superadmin** (`telegram.backup`, `owner_only`). While nobody
+  is the Superadmin, every Direktor gets it, as before, so the backup before an update always
+  has somewhere to go. The Superadmin must keep Telegram connected (Profil → Telegramimni
+  ulash): with no recipient, an update that changes the database stops before migrating
+  (the safety lock of §18).
+- **Daily warnings** (`telegram.daily_warnings` "Telegramda kunlik ogohlantirishlar":
+  Direktor by role, so also the Superadmin; grantable per person). One message a day at
+  09:00 (`telegram_send warnings`, deploy/crontab), per branch the person sees:
+  - yesterday's absences (every Kelmadi), by group (needs `students.view`);
+  - missed-lessons warnings that appeared in the last 24 hours, with the count;
+  - overdue-debt warnings that appeared in the last 24 hours, with amount and days (only
+    with `billing.debtors.view`; never for teachers or sales managers);
+  - what was done on missed-lessons warnings in the last 24 hours (with
+    `alerts.absence_notes`).
+  Nothing new: no message. Once a day per chat (log kind `daily_warnings`); "Kunlik
+  ogohlantirishlarni hozir yuborish" in Sozlamalar → Telegram sends again. Long messages
+  are split at line breaks (Telegram's limit). A Direktor limited to branches (§33) gets only
+  those branches.
+- **The instant note** of §29/§31 is no longer sent to people who get the daily warnings
+  (they read it the next morning); people given only "Darsga kelmaganlar: nima qilindi"
+  still get it at once.
+- Code: `telegram.services.daily` (`text_for`, `split`, `send_daily_warnings`).
 

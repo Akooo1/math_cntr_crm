@@ -159,6 +159,7 @@ Inside a module:
 | Notification queue | Bildirishnomalar navbati |
 | Telegram bot / connected | Telegram bot / Ulangan |
 | Debt reminder / morning summary | Qarz eslatmasi / Ertalabki hisobot |
+| Daily warnings (Telegram, SPEC §34) | Kunlik ogohlantirishlar |
 | Share phone number | Telefon raqamni yuborish |
 | Message to parents / message templates | Ota-onalarga xabar / Xabar shablonlari |
 | Preview / send | Ko'rib chiqish / Yuborish |

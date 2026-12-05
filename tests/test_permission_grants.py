@@ -36,6 +36,7 @@ def test_only_store_import_and_bot_message_rights_are_grantable():
         "store.stock.correct",
         "import.run",
         "telegram.morning_summary",
+        "telegram.daily_warnings",
         "alerts.absence_notes",
     }
 

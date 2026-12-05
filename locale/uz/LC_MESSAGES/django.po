@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 10:58+0500\n"
+"POT-Creation-Date: 2026-12-05 12:15+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -4650,6 +4650,9 @@ msgstr "Bot javobi"
 msgid "Database backup"
 msgstr "Zaxira nusxa"
 
+msgid "Daily warnings"
+msgstr "Kunlik ogohlantirishlar"
+
 msgid "Sent"
 msgstr "Yuborildi"
 
@@ -4687,6 +4690,9 @@ msgstr "Ota-onalarga xabar yuborish"
 
 msgid "Database backup in Telegram"
 msgstr "Telegramda zaxira nusxa"
+
+msgid "Daily warnings in Telegram"
+msgstr "Telegramda kunlik ogohlantirishlar"
 
 msgid "Morning summary in Telegram"
 msgstr "Telegramda ertalabki hisobot"
@@ -4741,6 +4747,13 @@ msgstr "Ota-onalarga tayyor xabarlar, masalan \"Farzandingiz darsga kelmadi\"."
 msgid "Morning summary at 09:30 (staff attendance)"
 msgstr "Ertalabki hisobot soat 09:30 da (xodimlar davomati)"
 
+msgid ""
+"Every morning: yesterday's absences, new warnings and what was done (my "
+"branches)"
+msgstr ""
+"Har kuni ertalab: kechagi darsga kelmaganlar, yangi ogohlantirishlar va nima "
+"qilingani (mening filiallarim)"
+
 msgid "Missed lessons: what was done"
 msgstr "Darsga kelmaganlar: nima qilindi"
 
@@ -4762,6 +4775,34 @@ msgstr ""
 "Ma'lumotlar bazasining zaxira nusxasi (%(why)s): %(when)s, %(size)s.\n"
 "Unda markazning barcha ma'lumotlari bor. Saqlab qo'ying, hech kimga "
 "yubormang. Qanday tiklash: docs/deploy-railway.md, 6-bo'lim."
+
+#, python-format
+msgid "Daily warnings, %(date)s"
+msgstr "Kunlik ogohlantirishlar, %(date)s"
+
+#, python-format
+msgid "Did not come yesterday (%(date)s): %(n)s"
+msgstr "Kecha darsga kelmadi (%(date)s): %(n)s"
+
+#, python-format
+msgid "New: missed lessons in a row: %(n)s"
+msgstr "Yangi: ketma-ket darsga kelmaganlar: %(n)s"
+
+#, python-format
+msgid "• %(student)s: %(n)s lessons"
+msgstr "• %(student)s: %(n)s ta dars"
+
+#, python-format
+msgid "New: overdue debt: %(n)s"
+msgstr "Yangi: muddati o'tgan qarzdorlik: %(n)s"
+
+#, python-format
+msgid "• %(student)s: %(amount)s, %(days)s days"
+msgstr "• %(student)s: %(amount)s, %(days)s kun"
+
+#, python-format
+msgid "What was done (missed lessons): %(n)s"
+msgstr "Nima qilindi (darsga kelmaganlar): %(n)s"
 
 #, python-format
 msgid ""
@@ -5037,6 +5078,9 @@ msgstr "Menga sinov xabarini yuborish"
 
 msgid "Send the morning summary now"
 msgstr "Ertalabki hisobotni hozir yuborish"
+
+msgid "Send the daily warnings now"
+msgstr "Kunlik ogohlantirishlarni hozir yuborish"
 
 msgid "Send debt reminders now? Parents reminded in the last days are skipped."
 msgstr ""

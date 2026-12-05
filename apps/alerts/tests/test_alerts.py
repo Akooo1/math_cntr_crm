@@ -309,7 +309,8 @@ class TestAbsenceNoteForTeacherAndDirector:
         assert Task.objects.get(kind=Task.Kind.ABSENCE).closed_how == Task.Closed.RESOLVED
         assert not selectors.info_for(teacher_a).exists()
 
-    def test_director_gets_telegram(self, lessons, admin_a, director, settings):
+    def test_director_reads_it_next_morning_not_at_once(self, lessons, admin_a, director, settings):
+        """SPEC §34: the Direktor gets the note in the morning's daily warnings."""
         settings.TELEGRAM_BOT_TOKEN = "123:TEST"
         fake = FakeTelegram()
         tg.set_client(fake)
@@ -322,8 +323,11 @@ class TestAbsenceNoteForTeacherAndDirector:
             )
             with django_capture_on_commit():
                 self.handled(lessons, admin_a, note="Otasi bilan gaplashdim")
-            assert fake.sent and fake.sent[0][0] == 77
-            assert "Otasi bilan gaplashdim" in fake.sent[0][1]
+            assert fake.sent == []
+            from apps.core import dates
+            from apps.telegram.services.daily import text_for
+
+            assert "Otasi bilan gaplashdim" in text_for(director, dates.now())
         finally:
             tg.set_client(None)
 
@@ -400,7 +404,8 @@ class TestAbsenceNoteForChosenPeople:
                 _staff_chat(chat_id, user)
             with django_capture_on_commit():
                 self.handled(lessons, admin_a, note="Otasi bilan gaplashdim")
-            assert sorted(chat for chat, _text in fake.sent) == [71, 72]
+            # The Direktor (71) reads it in the morning summary instead (SPEC §34).
+            assert sorted(chat for chat, _text in fake.sent) == [72]
             assert all("Otasi bilan gaplashdim" in text for _chat, text in fake.sent)
         finally:
             tg.set_client(None)

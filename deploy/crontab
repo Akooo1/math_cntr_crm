@@ -5,10 +5,12 @@
 20 0 * * * python manage.py generate_lessons
 # Drop expired login sessions.
 40 3 * * * python manage.py clearsessions
-# Telegram (phase 8): the Direktor's morning summary, then debt reminders to parents.
+# Telegram (phase 8): yesterday's warnings and absences (SPEC §34), the Direktor's morning
+# summary, then debt reminders to parents.
+0 9 * * * python manage.py telegram_send warnings
 30 9 * * * python manage.py telegram_send summary
 0 10 * * * python manage.py telegram_send debts
-# Database backup to the Direktor's Telegram (does nothing while the bot has no token).
+# Database backup to the Superadmin's Telegram (does nothing while the bot has no token).
 30 2 * * * python manage.py backup_to_telegram --nightly-if-configured
 # Early warnings (missed lessons, overdue debt, uncontacted leads): every 15 minutes.
 */15 * * * * python manage.py run_alerts

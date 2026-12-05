@@ -30,6 +30,7 @@
       <div class="flex flex-wrap gap-2 pt-1">
         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="test"><button class="btn-secondary">{% icon "send" "w-4 h-4" %}{% translate "Send me a test message" %}</button></form>
         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="summary"><button class="btn-secondary">{% icon "clock" "w-4 h-4" %}{% translate "Send the morning summary now" %}</button></form>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="warnings"><button class="btn-secondary">{% icon "alert" "w-4 h-4" %}{% translate "Send the daily warnings now" %}</button></form>
         {% translate "Send debt reminders now? Parents reminded in the last days are skipped." as q %}
         <form method="post" data-confirm="{{ q }}">{% csrf_token %}<input type="hidden" name="action" value="debts"><button class="btn-secondary">{% icon "x-circle" "w-4 h-4" %}{% translate "Send debt reminders now" %}</button></form>
       </div>
