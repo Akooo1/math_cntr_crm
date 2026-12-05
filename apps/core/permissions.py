@@ -68,10 +68,13 @@ def has_perm(user, code: str) -> bool:
         # Every right a Direktor can hold, plus the owner-only ones; never limited (SPEC §33).
         # Not the staff's own pages (Keldim, Maoshim): the Superadmin isn't staff.
         return perm.owner_only or Role.DIRECTOR in perm.roles
+    if perm.owner_only:
+        # Decided before reading what was taken away: owner-only rights can't be taken away,
+        # and the backup before an update runs this on the old database, where the table of
+        # taken-away rights doesn't exist yet (SPEC §33-§34).
+        return is_director(user) and not superadmin_exists()
     if code in getattr(user, "denied_permissions", ()):
         return False  # taken away from this person by the Superadmin
-    if perm.owner_only:
-        return is_director(user) and not superadmin_exists()
     if user.role in perm.roles:
         return True
     # Given to this person by the Direktor (only grantable permissions count).

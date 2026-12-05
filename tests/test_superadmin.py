@@ -176,3 +176,26 @@ def test_an_owner_becomes_the_superadmin(director):
     step.owners_become_superadmins(django_apps, None)
     assert fresh(director).role == Role.SUPERADMIN
     assert AuditLog.objects.filter(action="accounts.user.superadmin_from_owner").exists()
+
+
+def test_backup_recipients_never_read_the_new_table(director, branch_a):
+    """The backup before an update runs the new code on the old database, where
+    accounts_user_permission_denial doesn't exist yet: choosing recipients must not read it
+    (it crashed the 05.12.2026 deploy)."""
+    import datetime as dt
+
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.telegram.models import Chat
+    from apps.telegram.services.backup import director_chats
+
+    Chat.objects.create(
+        chat_id=901,
+        kind=Chat.Kind.STAFF,
+        user=director,
+        connected_at=dt.datetime(2026, 12, 1, tzinfo=dt.UTC),
+    )
+    with CaptureQueriesContext(connection) as queries:
+        assert [c.user for c in director_chats()] == [director]
+    assert not any("permission_denial" in q["sql"] for q in queries)

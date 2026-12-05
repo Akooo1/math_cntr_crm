@@ -46,7 +46,11 @@ Noted decisions:
    the CSS), `scripts/i18n.sh` then `scripts/i18n.sh --check`, `uv run pytest`.
 2. Rehearse on a copy: `git worktree add <tmp> origin/main`, create a database, `migrate` +
    `seed_demo` there with `config.settings.dev`, fingerprint every table (only the columns
-   that existed before), run this branch's `migrate` with `config.settings.prod`, compare.
+   that existed before), then FIRST run this branch's `backup_to_telegram --before-migrate`
+   with `config.settings.prod` and a dummy `TELEGRAM_BOT_TOKEN` on that old database (it must
+   fail only at sending to Telegram, never with a database error: on 05.12.2026 it crashed the
+   deploy because new code read a table the migration hadn't made yet), then run this
+   branch's `migrate` with `config.settings.prod`, compare.
    Only Django's own tables (auth_permission, django_content_type, django_migrations) may
    change. Drop the database and the worktree after.
 3. `git push origin HEAD:main` only as a fast-forward.
