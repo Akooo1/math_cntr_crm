@@ -9,6 +9,9 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
   REAL data). `main` = SPEC §1–§34, §33–§34 released 05.12.2026 (migrations accounts 0003,
   settings 0004, telegram 0006; rehearsed on a copy: only the Ega's role, one audit entry and
   Django's tables changed).
+- 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
+  a table the migration hadn't made; nothing changed in the database). Fixed in the next
+  commit (`core.permissions.has_perm` decides owner-only rights first) and released.
 - The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
   get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
