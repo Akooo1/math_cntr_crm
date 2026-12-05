@@ -6,26 +6,22 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 ## State (05.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§32, §32 released 03.12.2026 (data migration billing 0014,
-  rehearsed on a copy: only `billing_allocation`, one audit entry and `django_migrations`
-  changed).
-- Work branch `claude/loving-maxwell-zpttv5`: SPEC §33 (Superadmin role above Direktors,
-  rights taken away per person, a Direktor limited to branches) and §34 (backups to the
-  Superadmin only, Direktors' daily warnings at 09:00) built and tested, **not on `main`**.
+  REAL data). `main` = SPEC §1–§34, §33–§34 released 05.12.2026 (migrations accounts 0003,
+  settings 0004, telegram 0006; rehearsed on a copy: only the Ega's role, one audit entry and
+  Django's tables changed).
+- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
+  get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
 
 ## Waiting for the owner
 
-1. §33 + §34 wait for "main". The Superadmin must connect Telegram, or database updates stop
-   at the backup (safety lock). Before it: the release checklist WITH the rehearsal (migrations
-   accounts 0003 (role choices + owners become Superadmin) and settings 0004 (new table);
-   on a copy nothing but `accounts_user.role` of an owner, one audit entry and Django's
-   tables may change). After release: whoever is the Ega is now the Superadmin. If nobody
-   was, a Direktor opens their own row in Sozlamalar → Foydalanuvchilar and picks the role
-   Superadmin.
-2. After the §32 release: check the moved student in "Boshqa guruhga o'tkazilganlar".
+1. After the §33–§34 release: the Ega (if anyone was) is now the Superadmin; if nobody was, a
+   Direktor sets their own role to Superadmin in Sozlamalar → Foydalanuvchilar. The
+   Superadmin connects Telegram on Profil (backups go only there; with no recipient, an
+   update that changes the database stops at the backup).
+2. Check the moved student from 03.12 in Hisobotlar → "Boshqa guruhga o'tkazilganlar".
 
 Noted decisions:
 - Nobody is the Ega yet (owner's choice for now): every Direktor manages users and may delete
