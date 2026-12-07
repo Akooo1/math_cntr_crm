@@ -63,3 +63,10 @@ only that one change.
 - Report `kochirilganlar` (`selectors.moved_students_report`). Migration 0014 recomputed the
   allocation of students moved before §32.
 
+## Books and other charges without a group (SPEC §35)
+
+`PaymentPart.no_group`: a part that pays only charges without a group. In matching
+(`allocation.OTHER`) charges without a group and such parts share one key; `NO_GROUP` from
+`services.payments` stands for it in `record_payment(parts=...)`. `selectors.unpaid_without_group`
+feeds the payment screen's row.
+

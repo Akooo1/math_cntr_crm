@@ -210,6 +210,7 @@ Inside a module:
 | Delete completely (owner, a payment) / deleted | Butunlay o'chirish / O'chirilgan |
 | Money in the Kassa / cash in / cash out / left (Kassa page) | Kassadagi pul / Kirim / Chiqim / Qoldiq |
 | Moved students (report) / rest of the month (after a move) / keep the discount | Boshqa guruhga o'tkazilganlar / Oyning qolgan qismi / Chegirmani saqlash |
+| Books and other charges (payment row, SPEC §35) | Kitoblar va boshqa hisoblar |
 
 Add new terms here before using them in the UI.
 

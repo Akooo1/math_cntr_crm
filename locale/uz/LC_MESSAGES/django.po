@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 14:02+0500\n"
+"POT-Creation-Date: 2026-12-07 14:46+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -741,6 +741,9 @@ msgstr "Chek"
 msgid "For the course"
 msgstr "Qaysi kurs uchun"
 
+msgid "Books and other charges"
+msgstr "Kitoblar va boshqa hisoblar"
+
 msgid "Payment part"
 msgstr "To'lov qismi (kurs bo'yicha)"
 
@@ -1412,6 +1415,10 @@ msgstr "Qaysi kurs uchun?"
 
 msgid "Oldest debt first (all charges, books too)"
 msgstr "Eng eski qarzdan (barcha hisoblar, kitoblar ham)"
+
+msgid "Books given on account, extra charges, opening balance"
+msgstr ""
+"Keyin to'lashga berilgan kitoblar, qo'shimcha hisoblar, boshlang'ich qoldiq"
 
 msgid "Unpaid"
 msgstr "To'lanmagan"

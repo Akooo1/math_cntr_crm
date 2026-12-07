@@ -151,6 +151,7 @@ def payment_create(request):
         methods=selectors.payment_methods_for_entry(),
         branches=_branches_for(request.user),
         groups=selectors.payable_groups(student.pk) if student else None,
+        other_open=selectors.unpaid_without_group(student.pk) if student else 0,
         initial={"paid_on": dates.today()},
     )
     if request.method == "POST" and student and form.is_valid():

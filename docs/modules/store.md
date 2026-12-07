@@ -26,6 +26,7 @@ Kassa extension point), `students`, `settings` and `core`. Nothing imports it ex
   - `give_book`: pay now (store sale, Kassa) or pay later (a `manual` charge through
     `billing.services.ledger.create_charge`, due `today + store.book_due_days`, no group,
     so salaries never count it).
+    It is paid on the payment screen's "Kitoblar va boshqa hisoblar" row (SPEC §35).
   - `give_books_to_group`: one book and one charge per ticked student; stock is checked
     for all of them first.
   - `reverse_sale`: Direktor only, the whole sale, stock back, Kassa out for paid sales; for

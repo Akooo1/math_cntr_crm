@@ -1923,3 +1923,28 @@ Owner's decisions (05.12.2026):
   still get it at once.
 - Code: `telegram.services.daily` (`text_for`, `split`, `send_daily_warnings`).
 
+---
+
+## 35. Paying a book given on account (owner's request)
+
+Owner's report (07.12.2026): a book given with "Keyin to'lash" didn't show as paid after the
+parent paid for it, for some students. Cause: a book on account is a charge without a group
+(§17, Q-S4). The payment screen had no row for it: a student in one group got only "Summa",
+and money pays the oldest charges first (6.4.6), so with an older unpaid monthly fee the
+money paid the fee and the book stayed unpaid; a student in 2+ groups had rows per group and
+"Eng eski qarzdan" only. Balances were always right.
+
+Owner's decisions:
+
+- The payment screen shows a row **"Kitoblar va boshqa hisoblar"** whenever the student has
+  unpaid charges without a group (books on account, Qo'shimcha hisob, Boshlang'ich qoldiq;
+  billing can't tell a book from these), with the unpaid amount and "To'liq". It appears also
+  for a student in one group (the screen then shows the course rows).
+- Money put there pays only charges without a group, oldest first; what is left stays for
+  them (like a group's money, §26.2). Group money never pays them, "Eng eski qarzdan" pays
+  anything (unchanged).
+- Data: `billing_payment_part.no_group` (bool, default false; `group` must be empty when
+  set; unique per payment with the group). Receipt and payment page say "Kitoblar va boshqa
+  hisoblar". Migration billing 0015 (schema only).
+- Payments taken earlier are left as they are.
+

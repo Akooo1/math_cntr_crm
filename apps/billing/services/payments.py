@@ -60,6 +60,11 @@ def _insert(**fields) -> Payment:
         raise
 
 
+# A payment part for the charges without a group: books on account, extra charges, opening
+# balances (SPEC §35). Used in `parts` in place of a group.
+NO_GROUP = "no_group"
+
+
 def _check_parts(student, amount: int, parts: list) -> list:
     """Validate a split between courses: positive amounts, each course once, only the
     student's groups, adding up to the payment."""
@@ -67,18 +72,25 @@ def _check_parts(student, amount: int, parts: list) -> list:
     for group, part in parts:
         if part <= 0:
             raise ValidationError(_("Each course's amount must be positive."))
-        key = group.pk if group else None
+        key = NO_GROUP if group == NO_GROUP else (group.pk if group else None)
         if key in seen:
             raise ValidationError(_("A course can't be chosen twice."))
         seen.add(key)
         if (
             group is not None
+            and group != NO_GROUP
             and not Enrollment.objects.filter(student=student, group=group).exists()
         ):
             raise ValidationError(_("The student isn't in this group."))
     if parts and sum(p for _g, p in parts) != amount:
         raise ValidationError(_("The courses' amounts must add up to the payment."))
     return parts
+
+
+def _part_name(group) -> str:
+    if group == NO_GROUP:
+        return str(_("Books and other charges"))
+    return group.name if group else ""
 
 
 def record_payment(
@@ -93,10 +105,10 @@ def record_payment(
     for_group=None,
     parts: list[tuple[object, int]] | None = None,
 ) -> Payment:
-    """`parts`: [(group or None, amount)] adding up to `amount` (SPEC §27). Each part pays only
-    its group's charges and the rest stays for that group; a part without a group pays the
-    oldest charges of any group. `for_group` is a one-part shortcut. Neither = oldest charges
-    first (SPEC 6.4.6)."""
+    """`parts`: [(group, None or NO_GROUP, amount)] adding up to `amount` (SPEC §27). Each part
+    pays only its group's charges and the rest stays for that group; None pays the oldest
+    charges of any group; NO_GROUP pays only charges without a group (books, §35).
+    `for_group` is a one-part shortcut. Neither = oldest charges first (SPEC 6.4.6)."""
     require_perm(actor, "billing.payment.create")
     branch = branch or student.branch
     ensure_branch_access(actor, branch.pk)
@@ -132,7 +144,13 @@ def record_payment(
             receipt_number=number,
         )
         PaymentPart.objects.bulk_create(
-            PaymentPart(payment=payment, group=group, amount=part) for group, part in parts
+            PaymentPart(
+                payment=payment,
+                group=None if group == NO_GROUP else group,
+                no_group=group == NO_GROUP,
+                amount=part,
+            )
+            for group, part in parts
         )
         rebuild_for_student(student.pk)
         audit.record(
@@ -142,7 +160,7 @@ def record_payment(
             after={
                 **audit.snapshot(payment),
                 **(
-                    {"parts": [{"group": g.name if g else "", "amount": a} for g, a in parts]}
+                    {"parts": [{"group": _part_name(g), "amount": a} for g, a in parts]}
                     if parts
                     else {}
                 ),

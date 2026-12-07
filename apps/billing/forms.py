@@ -11,6 +11,7 @@ from apps.students.models import Group
 
 from .domain.rounding import BP
 from .models import DiscountType, InstallmentTemplate, PaymentMethod
+from .services.payments import NO_GROUP
 
 
 class PriceForm(StyledForm):
@@ -170,8 +171,9 @@ class PaymentForm(StyledForm):
     )
 
     ALL = "all"
+    OTHER = "kitob"
 
-    def __init__(self, *args, methods, branches=None, groups=None, **kwargs):
+    def __init__(self, *args, methods, branches=None, groups=None, other_open=0, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["method"].queryset = methods
         if branches is not None and branches.count() > 1:
@@ -179,17 +181,22 @@ class PaymentForm(StyledForm):
             self.fields["branch"].empty_label = _("Student's branch")
         else:
             del self.fields["branch"]
-        # A student in 2+ groups: the cashier ticks the courses and gives each its amount
-        # ("To'liq" fills that course's unpaid sum); one payment, one receipt (SPEC §27). With
-        # one group the money pays the oldest charges, as before.
+        # A student in 2+ groups, or with an unpaid book (SPEC §35): the cashier ticks the
+        # courses and gives each its amount ("To'liq" fills that course's unpaid sum); one
+        # payment, one receipt (SPEC §27). "Kitoblar va boshqa hisoblar" pays only the charges
+        # without a group. Otherwise the money pays the oldest charges, as before.
         self.rows = []
         groups = list(groups or [])
-        if len(groups) < 2:
+        if len(groups) < 2 and not other_open:
             return
         del self.fields["amount"]
         for row in groups:
             g = row["group"]
             self.rows.append({"key": str(g.pk), "group": g, "open": row["open"]})
+        if other_open:
+            self.rows.append(
+                {"key": self.OTHER, "group": NO_GROUP, "open": other_open, "other": True}
+            )
         self.rows.append({"key": self.ALL, "group": None, "open": 0})
         for r in self.rows:
             pick = forms.BooleanField(required=False)

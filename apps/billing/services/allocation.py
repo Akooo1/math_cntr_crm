@@ -7,6 +7,10 @@ from apps.students.models import EnrollmentEvent, Student
 from ..domain.allocation import Money, OpenCharge, allocate
 from ..models import Allocation, Charge, ChargeNet, Payment
 
+# The key of "charges without a group" (books, extra charges, opening balances) in matching:
+# a payment part made for them pays only them (SPEC §35); other group parts never do.
+OTHER = -1
+
 
 def move_chains(student_id: int) -> dict[int, int]:
     """{group id: chain id} for the groups this student was moved between within one course
@@ -39,6 +43,16 @@ def move_chains(student_id: int) -> dict[int, int]:
     return {g: root(g) for g in parent}
 
 
+def _part_key(part, chain) -> int | None:
+    if part is None:
+        return None  # a payment without parts: oldest charges first
+    if part.no_group:
+        return OTHER
+    if part.group_id is None:
+        return None  # "oldest debt first"
+    return chain.get(part.group_id, part.group_id)
+
+
 def rebuild_for_student(student_id: int) -> int:
     """Recompute who-paid-what for one student under a row lock. Returns credit left."""
     with transaction.atomic():
@@ -51,7 +65,7 @@ def rebuild_for_student(student_id: int) -> int:
                 due_date=n.due_date,
                 order=(created[n.charge_id], n.charge_id),
                 net=n.net,
-                group_id=chain.get(n.group_id, n.group_id),
+                group_id=OTHER if n.group_id is None else chain.get(n.group_id, n.group_id),
             )
             for n in ChargeNet.objects.filter(student_id=student_id, net__gt=0)
         ]
@@ -76,7 +90,7 @@ def rebuild_for_student(student_id: int) -> int:
                         paid_on=p.paid_on,
                         order=(p.created_at, p.pk, i),
                         amount=part.amount if part else p.amount,
-                        group_id=chain.get(part.group_id, part.group_id) if part else None,
+                        group_id=_part_key(part, chain),
                     )
                 )
         refunded = sum(confirmed.filter(kind=Payment.Kind.REFUND).values_list("amount", flat=True))

@@ -616,8 +616,10 @@ class Payment(models.Model):
 class PaymentPart(models.Model):
     """How one payment is split between courses (SPEC §26.2, §27). Each part pays only its
     group's charges and what is left stays for that group; a part without a group pays the
-    oldest charges of any group. A payment without parts pays the oldest charges first (6.4.6).
-    The parts add up to the payment. Append-only (trigger), like the payment itself."""
+    oldest charges of any group, unless `no_group`: then it pays only charges without a group
+    (books on account, extra charges, opening balances; SPEC §35). A payment without parts
+    pays the oldest charges first (6.4.6). The parts add up to the payment. Append-only
+    (trigger), like the payment itself."""
 
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="parts")
     group = models.ForeignKey(
@@ -628,6 +630,7 @@ class PaymentPart(models.Model):
         related_name="+",
         verbose_name=_("For the course"),
     )
+    no_group = models.BooleanField(_("Books and other charges"), default=False)
     amount = MoneyField(_("Amount"))
 
     class Meta:
@@ -640,9 +643,13 @@ class PaymentPart(models.Model):
                 condition=models.Q(amount__gt=0), name="payment_part_amount_positive"
             ),
             models.UniqueConstraint(
-                fields=["payment", "group"],
+                fields=["payment", "group", "no_group"],
                 nulls_distinct=False,
                 name="uniq_payment_part_group",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(no_group=False) | models.Q(group__isnull=True),
+                name="payment_part_no_group_has_no_group",
             ),
         ]
 

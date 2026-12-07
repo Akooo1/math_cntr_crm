@@ -12,7 +12,9 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
-- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
+- Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: the bot tells staff how to
+  connect (no SPEC change) and SPEC §35 (a "Kitoblar va boshqa hisoblar" row on the payment
+  screen; migration billing 0015, schema only). New sessions
   get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,

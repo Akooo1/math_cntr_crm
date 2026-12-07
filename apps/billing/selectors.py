@@ -95,6 +95,16 @@ def balance(student_id: int) -> int:
     return row.balance if row else 0
 
 
+def unpaid_without_group(student_id: int) -> int:
+    """Unpaid charges without a group: books on account, extra charges, opening balances."""
+    return int(
+        ChargeNet.objects.filter(
+            student_id=student_id, group__isnull=True, net__gt=F("paid")
+        ).aggregate(o=Sum(F("net") - F("paid")))["o"]
+        or 0
+    )
+
+
 def payable_groups(student_id: int) -> list[dict]:
     """Groups a payment can be made for: the student's open enrollments and any group with
     unpaid charges. [{group, open}] by group name; `open` = unpaid in that group."""
