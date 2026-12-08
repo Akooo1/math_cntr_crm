@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 14:46+0500\n"
+"POT-Creation-Date: 2026-12-08 12:01+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -908,6 +908,13 @@ msgstr "To'lov kutilmoqda"
 msgid "Take payment"
 msgstr "To'lov qabul qilish"
 
+msgid ""
+"The copy still has money (debt or credit): take it out of its groups, cancel "
+"its payments, then try again."
+msgstr ""
+"Nusxada hali pul bor (qarz yoki avans): uni guruhlardan chiqaring, "
+"to'lovlarini bekor qiling, keyin qayta urinib ko'ring."
+
 msgid "Moved students"
 msgstr "Boshqa guruhga o'tkazilganlar"
 
@@ -1036,6 +1043,9 @@ msgstr "O'quvchi bu guruhda emas."
 
 msgid "The courses' amounts must add up to the payment."
 msgstr "Kurslar summalarining yig'indisi to'lovga teng bo'lishi kerak."
+
+msgid "This card is a duplicate: use the real card."
+msgstr "Bu karta takror: asl kartadan foydalaning."
 
 msgid "This payment method can't be used here."
 msgstr "Bu to'lov usulini bu yerda ishlatib bo'lmaydi."
@@ -3935,6 +3945,9 @@ msgstr ""
 msgid "Add at least one lesson to the weekly schedule."
 msgstr "Haftalik jadvalga kamida bitta dars qo'shing."
 
+msgid "The real card"
+msgstr "Asl karta"
+
 msgid "Why is the student leaving?"
 msgstr "O'quvchi nega ketmoqda?"
 
@@ -4098,6 +4111,9 @@ msgstr "Import"
 msgid "Imports"
 msgstr "Importlar"
 
+msgid "Duplicate of"
+msgstr "Takror (asl karta)"
+
 msgid "Planned"
 msgstr "Rejalashtirilgan"
 
@@ -4181,6 +4197,9 @@ msgstr "O'quvchilarni ko'rish"
 
 msgid "Manage students and enrollments"
 msgstr "O'quvchilar va guruhlarni boshqarish"
+
+msgid "Delete students and mark duplicates"
+msgstr "O'quvchini o'chirish va takror deb belgilash"
 
 msgid "View groups"
 msgstr "Guruhlarni ko'rish"
@@ -4335,6 +4354,23 @@ msgid ""
 "%(branch)s."
 msgstr ""
 "Bu telefon raqamli o'quvchi boshqa filialda ro'yxatdan o'tgan: %(branch)s."
+
+msgid ""
+"This card has history (groups, payments, attendance, books or a lead), so it "
+"can't be deleted. Take it out of its groups and mark it as a duplicate."
+msgstr ""
+"Bu kartada tarix bor (guruhlar, to'lovlar, davomat, kitoblar yoki lid), "
+"shuning uchun uni o'chirib bo'lmaydi. Uni guruhlardan chiqaring va takror "
+"deb belgilang."
+
+msgid "Choose another card."
+msgstr "Boshqa kartani tanlang."
+
+msgid "A duplicate can't point to another duplicate."
+msgstr "Takror karta boshqa takror kartaga bog'lanolmaydi."
+
+msgid "Take the copy out of its groups first (Guruhdan chiqish)."
+msgstr "Avval nusxani guruhlardan chiqaring (Guruhdan chiqish)."
 
 msgid "a student in another branch"
 msgstr "boshqa filialdagi o'quvchi"
@@ -4512,8 +4548,33 @@ msgstr "Faylni tuzatib, qayta yuklang. Hech narsa saqlanmadi."
 msgid "Row %(n)s"
 msgstr "%(n)s-qator"
 
+msgid "Delete the card"
+msgstr "Kartani o'chirish"
+
+#, python-format
+msgid ""
+"Only a card entered by mistake that has nothing on it (no group, payments, "
+"attendance, books or lead) can be deleted: %(name)s. A card with history is "
+"hidden as a duplicate instead."
+msgstr ""
+"Faqat xato kiritilgan va hech narsasi yo'q (guruh, to'lov, davomat, kitob "
+"yoki lid yo'q) kartani o'chirish mumkin: %(name)s. Tarixi bor karta o'rniga "
+"takror deb yashiriladi."
+
+msgid "Delete this card for good?"
+msgstr "Bu karta butunlay o'chirilsinmi?"
+
+msgid "Mark as a duplicate"
+msgstr "Takror deb belgilash"
+
 msgid "Enroll into a group"
 msgstr "Guruhga qo'shish"
+
+msgid "This card is a duplicate. The real card:"
+msgstr "Bu karta takror. Asl karta:"
+
+msgid "Not a duplicate"
+msgstr "Takror emas"
 
 msgid "Contacts"
 msgstr "Aloqa"
@@ -4536,6 +4597,22 @@ msgstr "Hali hech qaysi guruhga qo'shilmagan."
 msgid "No attendance marks yet."
 msgstr "Hali davomat belgilanmagan."
 
+msgid ""
+"The copy disappears from lists, search and the payment screen; its history "
+"stays and its page points to the real card. It must be in no group and owe "
+"nothing: take it out of its groups first."
+msgstr ""
+"Nusxa ro'yxatlar, qidiruv va to'lov oynasidan yo'qoladi; tarixi saqlanadi va "
+"sahifasi asl kartaga ishora qiladi. U hech qaysi guruhda bo'lmasligi va "
+"qarzi bo'lmasligi kerak: avval uni guruhlardan chiqaring."
+
+msgid ""
+"No other card with the same phone or name was found. Correct the real card's "
+"phone or name so they match, then try again."
+msgstr ""
+"Xuddi shu telefon yoki ismli boshqa karta topilmadi. Asl kartaning telefoni "
+"yoki ismini to'g'rilang, keyin qayta urinib ko'ring."
+
 msgid "New student"
 msgstr "Yangi o'quvchi"
 
@@ -4557,6 +4634,15 @@ msgstr "Birinchi o'quvchini qo'shing yoki ro'yxatni Excel'dan import qiling."
 
 msgid "Student created."
 msgstr "O'quvchi yaratildi."
+
+msgid "The card was deleted."
+msgstr "Karta o'chirildi."
+
+msgid "Marked as a duplicate."
+msgstr "Takror deb belgilandi."
+
+msgid "The card is shown again."
+msgstr "Karta yana ko'rsatiladi."
 
 #, python-format
 msgid "Move from %(group)s to another group"

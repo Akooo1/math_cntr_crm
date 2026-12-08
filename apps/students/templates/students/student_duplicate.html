@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block heading %}{% translate "Mark as a duplicate" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'students:detail' student.pk %}">{{ student.full_name }}</a>{% endblock %}
+{% block content %}
+  <div class="max-w-xl">
+    <form method="post" class="card space-y-4 p-5" novalidate>{% csrf_token %}
+      {% include "components/form_errors.html" %}
+      <p class="text-sm text-slate-600">{% translate "The copy disappears from lists, search and the payment screen; its history stays and its page points to the real card. It must be in no group and owe nothing: take it out of its groups first." %}</p>
+      {% if candidates %}
+        {% field form.original %}
+        {% field form.reason %}
+        <div class="form-actions justify-end pt-2">
+          <a href="{% url 'students:detail' student.pk %}" class="btn-secondary">{% translate "Cancel" %}</a>
+          <button class="btn-primary">{% icon "check" %}{% translate "Mark as a duplicate" %}</button>
+        </div>
+      {% else %}
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{% translate "No other card with the same phone or name was found. Correct the real card's phone or name so they match, then try again." %}</p>
+        <a href="{% url 'students:detail' student.pk %}" class="btn-secondary">{% translate "Back" %}</a>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}

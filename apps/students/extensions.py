@@ -52,6 +52,19 @@ def all_extensions() -> list[EnrollmentExtension]:
     return list(_extensions.values())
 
 
+# Checks before a card is marked as a duplicate (SPEC §36): fn(student) -> [error]. Billing
+# refuses while the card owes money or has credit; the students module can't read money.
+_duplicate_checks: list = []
+
+
+def register_duplicate_check(fn) -> None:
+    _duplicate_checks.append(fn)
+
+
+def duplicate_check_errors(student) -> list[str]:
+    return [e for fn in _duplicate_checks for e in fn(student)]
+
+
 FIELD_PREFIX = "x_"  # extension form fields; not copied into the step's hidden fields
 
 

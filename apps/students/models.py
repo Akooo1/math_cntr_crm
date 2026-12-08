@@ -76,6 +76,16 @@ class Student(models.Model):
     import_batch = models.ForeignKey(
         ImportBatch, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    # A copy of another card entered by mistake (SPEC §36): hidden from lists and search,
+    # kept for its history. Set only while it owes nothing and is in no group.
+    duplicate_of = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="duplicates",
+        verbose_name=_("Duplicate of"),
+    )
     created_at = models.DateTimeField(_("Created at"), auto_now_add=True)
 
     class Meta:

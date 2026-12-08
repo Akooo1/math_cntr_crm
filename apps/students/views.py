@@ -21,6 +21,8 @@ from apps.settings.models import Branch
 from . import extensions, selectors, services
 from .forms import (
     ActionForm,
+    DeleteStudentForm,
+    DuplicateForm,
     EnrollForm,
     GroupForm,
     ImportForm,
@@ -162,6 +164,61 @@ def student_edit(request, pk):
     return render(request, "students/student_form.html", {"form": form, "student": student})
 
 
+@perm_required("students.delete")
+def student_delete(request, pk):
+    """Delete a card entered by mistake (only without history, SPEC §36)."""
+    student = selectors.get_student(request.user, pk)
+    form = DeleteStudentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.delete_student(
+                actor=request.user, student=student, reason=form.cleaned_data["reason"]
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, _("The card was deleted."))
+            return redirect("students:list")
+    return render(request, "students/student_delete.html", {"student": student, "form": form})
+
+
+@perm_required("students.delete")
+def student_duplicate(request, pk):
+    """Hide a copy behind the real card (SPEC §36)."""
+    student = selectors.get_student(request.user, pk)
+    if student.duplicate_of_id:
+        return redirect("students:detail", pk=student.pk)
+    candidates = selectors.duplicate_candidates(request.user, student)
+    form = DuplicateForm(request.POST or None, candidates=candidates)
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.mark_duplicate(
+                actor=request.user,
+                student=student,
+                original=form.cleaned_data["original"],
+                reason=form.cleaned_data["reason"],
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, _("Marked as a duplicate."))
+            return redirect("students:detail", pk=student.pk)
+    return render(
+        request,
+        "students/student_duplicate.html",
+        {"student": student, "form": form, "candidates": candidates},
+    )
+
+
+@require_POST
+@perm_required("students.delete")
+def student_not_duplicate(request, pk):
+    student = selectors.get_student(request.user, pk)
+    services.unmark_duplicate(actor=request.user, student=student)
+    messages.success(request, _("The card is shown again."))
+    return redirect("students:detail", pk=student.pk)
+
+
 @perm_required("students.view")
 def student_detail(request, pk):
     student = selectors.get_student(request.user, pk)
@@ -190,7 +247,8 @@ def student_detail(request, pk):
             "status": selectors.student_status(student),
             "attendance": attendance,
             "panels": panels,
-            "can_manage": has_perm(request.user, "students.manage"),
+            "can_manage": has_perm(request.user, "students.manage") and not student.duplicate_of_id,
+            "can_delete": has_perm(request.user, "students.delete"),
         },
     )
 

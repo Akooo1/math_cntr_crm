@@ -116,6 +116,8 @@ def enroll(
 ) -> Enrollment:
     _check(actor, student.branch_id)
     ensure_branch_access(actor, group.branch_id)
+    if student.duplicate_of_id:
+        raise ValidationError(_("This card is a duplicate: use the real card."))
     with transaction.atomic():
         group = Group.objects.select_for_update().get(pk=group.pk)
         _check_group(group, student, start_date, capacity_override=capacity_override)

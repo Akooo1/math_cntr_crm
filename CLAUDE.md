@@ -211,6 +211,7 @@ Inside a module:
 | Money in the Kassa / cash in / cash out / left (Kassa page) | Kassadagi pul / Kirim / Chiqim / Qoldiq |
 | Moved students (report) / rest of the month (after a move) / keep the discount | Boshqa guruhga o'tkazilganlar / Oyning qolgan qismi / Chegirmani saqlash |
 | Books and other charges (payment row, SPEC §35) | Kitoblar va boshqa hisoblar |
+| Delete the card / mark as a duplicate / the real card / not a duplicate (SPEC §36) | Kartani o'chirish / Takror deb belgilash / Asl karta / Takror emas |
 
 Add new terms here before using them in the UI.
 
@@ -245,7 +246,7 @@ Add new terms here before using them in the UI.
 - `students.services`: `register_enrollment_extension` (billing's hook into enroll / move /
   freeze / unfreeze / leave), `register_profile_panel`, `register_list_badge`,
   `register_list_action` (round quick-action buttons on phone student cards: call, take
-  payment, message parents), `register_import_kind`. Billing uses these in phase 4; don't edit the students module.
+  payment, message parents), `register_import_kind`, `register_duplicate_check` (§36). Billing uses these in phase 4; don't edit the students module.
 - `NavItem.role_priority` orders the phone bottom bar per role.
 - `billing.services.monthly.side_lines()`: the one engine that says what a month costs for an
   enrollment (lessons in window minus freezes, minus cancelled lessons, discounts). Joining,

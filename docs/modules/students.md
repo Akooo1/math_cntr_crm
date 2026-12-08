@@ -38,3 +38,12 @@
 ## URLs
 `/oquvchilar/`, `/guruhlar/`, `/davomat/` (today's lessons), `/import/`. All are in the
 permission matrix.
+
+## Duplicates (SPEC §36)
+
+`Student.duplicate_of`: a copy hidden behind the real card. `selectors.students_for` leaves
+duplicates out (every list starts there); `get_student` still opens them. Services
+`delete_student` (only without history: PROTECT decides), `mark_duplicate`,
+`unmark_duplicate`; higher modules add conditions with `register_duplicate_check(fn)`
+(billing: no debt, no credit).
+

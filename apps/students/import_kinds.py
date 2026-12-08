@@ -260,12 +260,13 @@ def parse_students(raw, ctx) -> ParseResult:
                 "existing": None,
                 "groups": {},
             }
-            match = Student.objects.filter(phone=ph).first() if ph else None
+            real = Student.objects.filter(duplicate_of__isnull=True)
+            match = real.filter(phone=ph).first() if ph else None
             if match is None and not ph:
                 match = next(
                     (
                         s
-                        for s in Student.objects.filter(phone="", parent_phone=parent_ph)
+                        for s in real.filter(phone="", parent_phone=parent_ph)
                         if (search_key(s.last_name), search_key(s.first_name)) == name_key
                     ),
                     None,

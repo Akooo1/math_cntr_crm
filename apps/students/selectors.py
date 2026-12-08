@@ -32,7 +32,7 @@ def _is_teacher(user) -> bool:
 # --- Students -----------------------------------------------------------------------
 
 
-def students_for(user, branch_filter=None):
+def _scoped(user, branch_filter=None):
     require_perm(user, "students.view")
     qs = Student.objects.select_related("branch")
     qs = apply_branch_filter(scope_by_branch(qs, user), branch_filter)
@@ -44,8 +44,15 @@ def students_for(user, branch_filter=None):
     return qs
 
 
+def students_for(user, branch_filter=None):
+    """The students a person may see, without cards hidden as duplicates (SPEC §36): every
+    list, search, payment screen and choice list starts here."""
+    return _scoped(user, branch_filter).filter(duplicate_of__isnull=True)
+
+
 def get_student(user, pk) -> Student:
-    student = students_for(user).filter(pk=pk).first()
+    """One student page; a duplicate still opens (it points to the real card)."""
+    student = _scoped(user).select_related("duplicate_of").filter(pk=pk).first()
     if student is None:
         raise Http404
     return student
@@ -86,7 +93,8 @@ def find_by_phones(phones: list[str]):
     if not phones:
         return Student.objects.none()
     return Student.objects.filter(
-        Q(phone__in=phones) | Q(parent_phone__in=phones) | Q(extra_phone__in=phones)
+        Q(phone__in=phones) | Q(parent_phone__in=phones) | Q(extra_phone__in=phones),
+        duplicate_of__isnull=True,
     ).select_related("branch")
 
 
@@ -250,7 +258,7 @@ def own_phone_owner(phone: str, exclude_id=None) -> Student | None:
     """The student whose own phone this already is (a phone belongs to one student)."""
     if not phone:
         return None
-    qs = Student.objects.filter(phone=phone).select_related("branch")
+    qs = Student.objects.filter(phone=phone, duplicate_of__isnull=True).select_related("branch")
     if exclude_id:
         qs = qs.exclude(pk=exclude_id)
     return qs.first()
@@ -283,7 +291,29 @@ def matches(user, data: dict, exclude_id=None) -> Matches:
     last, first, birth = data.get("last_name"), data.get("first_name"), data.get("birth_date")
     if last and first and birth:
         key = (search_key(last), search_key(first))
-        for s in Student.objects.filter(birth_date=birth).select_related("branch"):
+        for s in Student.objects.filter(birth_date=birth, duplicate_of__isnull=True).select_related(
+            "branch"
+        ):
             if (search_key(s.last_name), search_key(s.first_name)) == key:
                 add("name", s, out.warnings)
     return out
+
+
+def duplicate_candidates(user, student: Student) -> list[Student]:
+    """Cards the copy may belong to (SPEC §36): visible, not duplicates, not itself, with one
+    of its phones or the same last and first name."""
+    from apps.core.text import search_key
+
+    phones = [p for p in (student.phone, student.parent_phone, student.extra_phone) if p]
+    key = (search_key(student.last_name), search_key(student.first_name))
+    out = {}
+    base = students_for(user).exclude(pk=student.pk)
+    if phones:
+        for s in base.filter(
+            Q(phone__in=phones) | Q(parent_phone__in=phones) | Q(extra_phone__in=phones)
+        ):
+            out[s.pk] = s
+    for s in base.filter(last_name__iexact=student.last_name):
+        if (search_key(s.last_name), search_key(s.first_name)) == key:
+            out[s.pk] = s
+    return sorted(out.values(), key=lambda s: (s.full_name, s.pk))

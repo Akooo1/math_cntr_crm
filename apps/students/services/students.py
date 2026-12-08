@@ -83,3 +83,96 @@ def update_student(*, actor, student: Student, data: dict) -> Student:
             actor, "students.student.update", student, before=before, after=audit.snapshot(student)
         )
     return student
+
+
+# --- Duplicates (SPEC §36) ------------------------------------------------------------------
+
+
+def delete_student(*, actor, student: Student, reason: str) -> None:
+    """Delete a card entered by mistake. Only a card with no history at all: every link to
+    a student (groups, charges, payments, attendance, books, leads, messages) is PROTECT, so
+    the database refuses the rest and nothing is ever lost."""
+    from django.db.models import ProtectedError
+
+    require_perm(actor, "students.delete")
+    ensure_branch_access(actor, student.branch_id)
+    if not reason.strip():
+        raise ValidationError(_("Write the reason."))
+    try:
+        with transaction.atomic():
+            locked = Student.objects.select_for_update().get(pk=student.pk)
+            if locked.duplicates.exists():
+                raise ProtectedError("duplicates", [])
+            audit.record(
+                actor,
+                "students.student.delete",
+                locked,
+                before=audit.snapshot(locked),
+                branch_id=locked.branch_id,
+                reason=reason.strip(),
+                only_changes=False,
+            )
+            locked.delete()
+    except ProtectedError as exc:
+        raise ValidationError(
+            _(
+                "This card has history (groups, payments, attendance, books or a lead), so "
+                "it can't be deleted. Take it out of its groups and mark it as a duplicate."
+            )
+        ) from exc
+
+
+def mark_duplicate(*, actor, student: Student, original: Student, reason: str = "") -> Student:
+    """Hide a copy behind the real card. Only while the copy is in no group and owes nothing
+    (billing's check); the real card must not itself be a duplicate."""
+    from .. import extensions
+    from ..models import Enrollment
+
+    require_perm(actor, "students.delete")
+    ensure_branch_access(actor, student.branch_id)
+    ensure_branch_access(actor, original.branch_id)
+    with transaction.atomic():
+        copy = Student.objects.select_for_update().get(pk=student.pk)
+        if original.pk == copy.pk:
+            raise ValidationError(_("Choose another card."))
+        if original.duplicate_of_id or copy.duplicates.exists():
+            raise ValidationError(_("A duplicate can't point to another duplicate."))
+        if copy.enrollments.filter(status__in=Enrollment.OPEN).exists():
+            raise ValidationError(_("Take the copy out of its groups first (Guruhdan chiqish)."))
+        errors = extensions.duplicate_check_errors(copy)
+        if errors:
+            raise ValidationError(errors)
+        before = audit.snapshot(copy)
+        copy.duplicate_of = original
+        copy.save(update_fields=["duplicate_of"])
+        audit.record(
+            actor,
+            "students.student.duplicate",
+            copy,
+            before=before,
+            after=audit.snapshot(copy),
+            branch_id=copy.branch_id,
+            reason=reason.strip(),
+        )
+    return copy
+
+
+def unmark_duplicate(*, actor, student: Student) -> Student:
+    require_perm(actor, "students.delete")
+    ensure_branch_access(actor, student.branch_id)
+    with transaction.atomic():
+        copy = Student.objects.select_for_update().get(pk=student.pk)
+        if copy.duplicate_of_id is None:
+            return copy
+        before = audit.snapshot(copy)
+        copy.duplicate_of = None
+        copy.save(update_fields=["duplicate_of"])
+        audit.record(
+            actor,
+            "students.student.not_duplicate",
+            copy,
+            before=before,
+            after=audit.snapshot(copy),
+            branch_id=copy.branch_id,
+        )
+    return copy

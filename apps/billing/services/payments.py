@@ -115,6 +115,8 @@ def record_payment(
     ensure_branch_access(actor, student.branch_id)
     if amount <= 0:
         raise ValidationError(_("The amount must be positive."))
+    if student.duplicate_of_id:
+        raise ValidationError(_("This card is a duplicate: use the real card."))
     if for_group is not None:
         parts = [(for_group, amount)]
     parts = _check_parts(student, amount, parts or [])

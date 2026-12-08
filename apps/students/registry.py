@@ -20,6 +20,11 @@ D, A, M, T = Role.DIRECTOR, Role.BRANCH_ADMIN, Role.SALES_MANAGER, Role.TEACHER
 register_permission("students.create", _("Create students"), {D, A, M})
 register_permission("students.view", _("View students"), {D, A, M, T})
 register_permission("students.manage", _("Manage students and enrollments"), {D, A})
+# Deleting a card entered by mistake / hiding a duplicate (SPEC §36): the Direktor's; can be
+# given to individual people.
+register_permission(
+    "students.delete", _("Delete students and mark duplicates"), {D}, grantable=True
+)
 register_permission("groups.view", _("View groups"), {D, A, M, T})
 register_permission("groups.manage", _("Manage groups and lessons"), {D, A})
 register_permission("attendance.mark", _("Mark attendance"), {D, A, T})

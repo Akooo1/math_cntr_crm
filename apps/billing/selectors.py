@@ -95,6 +95,16 @@ def balance(student_id: int) -> int:
     return row.balance if row else 0
 
 
+def unpaid_total(student_id: int) -> int:
+    """Everything the student has not paid yet, any group (open charges)."""
+    return int(
+        ChargeNet.objects.filter(student_id=student_id, net__gt=F("paid")).aggregate(
+            o=Sum(F("net") - F("paid"))
+        )["o"]
+        or 0
+    )
+
+
 def unpaid_without_group(student_id: int) -> int:
     """Unpaid charges without a group: books on account, extra charges, opening balances."""
     return int(

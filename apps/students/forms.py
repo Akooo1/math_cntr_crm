@@ -135,6 +135,26 @@ class ScheduleForm(StyledForm):
 # --- Enrollment actions ------------------------------------------------------------------
 
 
+class DeleteStudentForm(StyledForm):
+    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea)
+
+
+class DuplicateForm(StyledForm):
+    original = forms.ModelChoiceField(
+        label=_("The real card"), queryset=None, empty_label=None, widget=forms.RadioSelect
+    )
+    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea, required=False)
+
+    def __init__(self, *args, candidates=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        from .models import Student
+
+        self.fields["original"].queryset = Student.objects.filter(
+            pk__in=[c.pk for c in candidates]
+        ).select_related("branch")
+        self.fields["original"].label_from_instance = lambda s: f"{s.full_name} · {s.branch.name}"
+
+
 class ActionForm(StyledForm):
     """Shared shape for enroll / move / freeze / unfreeze / leave."""
 

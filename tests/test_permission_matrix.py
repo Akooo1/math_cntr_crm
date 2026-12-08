@@ -126,6 +126,29 @@ def students_cases(o) -> dict[str, list[Case]]:
                 expect({D: 200, A: 404, M: 404, T: 404}),
             ),
             two("students:edit", "/oquvchilar/{}/tahrirlash/", "student", manage, manage_other),
+            # SPEC §36: the Direktor's (a missing right is 403 before the branch is looked at).
+            two(
+                "students:delete",
+                "/oquvchilar/{}/ochirish/",
+                "student",
+                director_only,
+                director_only,
+            ),
+            two(
+                "students:duplicate",
+                "/oquvchilar/{}/takror/",
+                "student",
+                director_only,
+                director_only,
+            ),
+            two(
+                "students:not_duplicate",
+                "/oquvchilar/{}/takror-emas/",
+                "student",
+                post_director_only,
+                post_director_only,
+                method="post",
+            ),
             two(
                 "students:enroll",
                 "/oquvchilar/{}/guruhga-qoshish/",

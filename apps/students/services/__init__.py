@@ -5,6 +5,7 @@ from ..extensions import (
     EnrollmentAction,
     ListAction,
     ProfilePanel,
+    register_duplicate_check,
     register_list_action,
     register_list_badge,
     register_profile_panel,
@@ -15,7 +16,13 @@ from .enrollments import enroll, freeze, leave, move, unfreeze
 from .groups import cancel_lesson, generate_lessons, restore_lesson, save_group
 from .importing import Context as ImportContext
 from .importing import ImportKind, ParseResult, RowError, register_import_kind
-from .students import create_student, update_student
+from .students import (
+    create_student,
+    delete_student,
+    mark_duplicate,
+    unmark_duplicate,
+    update_student,
+)
 
 __all__ = [
     "ActionResult",
@@ -38,6 +45,10 @@ __all__ = [
     "mark_attendance",
     "move",
     "register_enrollment_extension",
+    "register_duplicate_check",
+    "delete_student",
+    "mark_duplicate",
+    "unmark_duplicate",
     "register_import_kind",
     "restore_lesson",
     "save_group",

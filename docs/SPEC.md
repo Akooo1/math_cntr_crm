@@ -1948,3 +1948,30 @@ Owner's decisions:
   hisoblar". Migration billing 0015 (schema only).
 - Payments taken earlier are left as they are.
 
+---
+
+## 36. Duplicate student cards (owner's request)
+
+Owner's decisions (08.12.2026): a student entered twice. Cards are never really removed when
+they have history (every link to a student is PROTECT, the ledger is append-only).
+
+- **"Kartani o'chirish"** (student page → menu): only a card with no history at all (no
+  group ever, no charges, payments, attendance, books, lead, messages, duplicates). The
+  database refuses anything else (PROTECT), so the service just tries and explains. Reason
+  required; audited as `students.student.delete` with the card's last state.
+- **"Takror deb belgilash"**: `students_student.duplicate_of` (nullable FK to the real card,
+  PROTECT). Allowed only when the copy is in no open group and owes nothing and has no credit
+  (billing's check through `students.services.register_duplicate_check`), the real card is
+  not itself a duplicate and the copy has no duplicates of its own. The real card is chosen
+  from cards with one of the copy's phones or the same last and first name. Audited as
+  `students.student.duplicate`; "Takror emas" undoes it (`students.student.not_duplicate`).
+- A duplicate is left out of every list, search, choice list and the payment screen's
+  search (`students.selectors.students_for`), the parent bot's phone match, the "already
+  registered" check and imports. Its own page still opens, with a banner linking to the real
+  card; it can't be enrolled and takes no payments.
+- The usual cleanup before hiding a copy that was put in a group and charged: "Guruhdan
+  chiqish" dated its first day (its charges go to 0), then "Takror deb belgilash".
+- Right: `students.delete` "O'quvchini o'chirish va takror deb belgilash" (Direktor; can be
+  given per person). URLs `/oquvchilar/<id>/ochirish/`, `/takror/`, `/takror-emas/`.
+  Migration students 0006.
+

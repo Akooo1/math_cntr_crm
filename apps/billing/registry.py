@@ -216,6 +216,23 @@ def _pay_action(user, students):
     }
 
 
+def _duplicate_check(student) -> list[str]:
+    """A card can be hidden as a duplicate only while it owes nothing and has no credit
+    (SPEC §36): its money must be cleaned up first."""
+    from django.utils.translation import gettext
+
+    from . import selectors
+
+    if selectors.balance(student.pk) != 0 or selectors.unpaid_total(student.pk):
+        return [
+            gettext(
+                "The copy still has money (debt or credit): take it out of its groups, cancel "
+                "its payments, then try again."
+            )
+        ]
+    return []
+
+
 def _register_hooks():
     from . import import_kinds
     from .enrollment import BillingExtension
@@ -240,6 +257,7 @@ def _register_hooks():
         )
     )
     student_services.register_list_badge(_status_badges)
+    student_services.register_duplicate_check(_duplicate_check)
     student_services.register_list_action(_pay_action)
     import_kinds.register()
 

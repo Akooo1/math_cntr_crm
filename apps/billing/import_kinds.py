@@ -38,7 +38,7 @@ OPENING_COLUMNS = [
 
 
 def _find_student(phone, branch):
-    return Student.objects.filter(branch=branch).filter(
+    return Student.objects.filter(branch=branch, duplicate_of__isnull=True).filter(
         Q(phone=phone) | Q(parent_phone=phone) | Q(extra_phone=phone)
     )
 

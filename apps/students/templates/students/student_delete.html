@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block heading %}{% translate "Delete the card" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'students:detail' student.pk %}">{{ student.full_name }}</a>{% endblock %}
+{% block content %}
+  <div class="max-w-xl">
+    <form method="post" class="card space-y-4 p-5" novalidate>{% csrf_token %}
+      {% include "components/form_errors.html" %}
+      <p class="text-sm text-slate-600">{% blocktranslate with name=student.full_name %}Only a card entered by mistake that has nothing on it (no group, payments, attendance, books or lead) can be deleted: {{ name }}. A card with history is hidden as a duplicate instead.{% endblocktranslate %}</p>
+      {% field form.reason %}
+      <div class="form-actions justify-end pt-2">
+        <a href="{% url 'students:detail' student.pk %}" class="btn-secondary">{% translate "Cancel" %}</a>
+        {% translate "Delete this card for good?" as q %}
+        <button class="btn-danger" data-confirm="{{ q }}">{% icon "trash" %}{% translate "Delete" %}</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
