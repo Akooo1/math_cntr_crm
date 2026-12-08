@@ -177,7 +177,7 @@ Inside a module:
 | Book payment deadline (days) | Kitob uchun to'lov muddati (kun) |
 | Students' payments (Kassa subtotal) | O'quvchilar to'lovlari |
 | Search / search results | Qidirish / Qidiruv natijalari |
-| Theme: light / dark / system | Ko'rinish: Yorug' / Qorong'i / Tizim |
+| Theme: light / dark / system / sky | Ko'rinish: Yorug' / Qorong'i / Tizim / Osmon |
 | Total (list header sum) | Jami |
 | Clear filters | Filtrlarni tozalash |
 | More actions (overflow menu) | Boshqa amallar |
@@ -310,6 +310,11 @@ Add new terms here before using them in the UI.
   mode. Solid fills only through `.btn-primary`, `.btn-danger`, `.btn-success`, `.tile-*`,
   `.sched`. Charts use `var(--color-chart-1/2)`. `tests/test_ui_tokens.py` fails
   on other hues and on any text colour below WCAG AA in either theme.
+- **Sky theme** ("Osmon", SPEC §37): `<html data-skin="sky">` on the light theme; a sky picture
+  (`static/img/sky.webp`, made by `scripts/make_sky.py`) and liquid-glass panels. Text must
+  never sit on the bare picture: anything new that puts text straight on the page (outside a
+  `.card`) needs a glass background in the "Sky theme" block of `assets/app.css`. The contrast
+  test checks the Sky theme too (white glass over the picture's darkest pixel).
 - **Components** (CSS classes): `btn-primary | btn-secondary | btn-ghost | btn-danger |
   btn-danger-soft | btn-success` (+ `btn-icon` for square icon buttons; all ≥ 44 px), `input`,
   `label`, `check`, `card`, `badge`, `chip` / `chip-row` (filters; mark the active one with

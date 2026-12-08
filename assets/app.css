@@ -655,3 +655,57 @@ html.is-entering .bar-grow { transform-origin: bottom; animation: grow 520ms cub
 @media (max-width: 767.98px) {
   .form-actions > :is(.btn-primary, .btn-danger, .btn-success) { flex: 1 1 auto; }
 }
+
+/* ---------------------------------------------------------------------------------------
+   Sky theme ("Osmon", owner's request): the light theme on a sky photo with liquid-glass
+   panels. Chosen in the theme switch; sets <html data-theme="light" data-skin="sky">.
+   static/img/sky.webp is made by scripts/make_sky.py (our own, no licence questions).
+   Text never sits on the bare sky: cards, the page title, the sidebar, the top bar, menus
+   and the pager are glass. --sky-darkest is the image's darkest pixel; tests/test_ui_tokens.py
+   checks every text colour on white glass at --sky-glass-alpha over it (WCAG AA).
+   --------------------------------------------------------------------------------------- */
+:root[data-skin="sky"] {
+  --sky-darkest: #0a34a0;
+  --sky-glass-alpha: 0.86;
+  --color-canvas: #2a6bd6;
+  --color-chart-2: #4b8a20; /* a deeper green: 3:1 on glass over the darkest sky */
+  --canvas-art: url("../img/sky.webp") center / cover no-repeat;
+  --glass: rgb(255 255 255 / 0.86);
+  --glass-strong: rgb(255 255 255 / 0.93);
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --glass-blur: blur(18px) saturate(170%);
+  --elev-1: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.25),
+    0 10px 30px -10px rgb(8 40 120 / 0.35);
+  --elev-pop: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 24px 48px -16px rgb(8 40 120 / 0.45);
+}
+:root[data-skin="sky"] body { background-size: cover; }
+:root[data-skin="sky"] :is(.card, .page-header, .rail, .topbar, .menu, .palette, .pager, .form-actions, .search-pill, .icon-dot, .seg, .btn-secondary) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-skin="sky"] .card { background-color: var(--glass); border-color: var(--glass-edge); }
+/* The page title and breadcrumbs, the sidebar and the top bar get their own glass plates. */
+:root[data-skin="sky"] .page-header {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card);
+  background-color: var(--glass);
+  box-shadow: var(--elev-1);
+}
+:root[data-skin="sky"] .rail { background-color: var(--glass); border-right: 1px solid var(--glass-edge); box-shadow: var(--elev-1); }
+:root[data-skin="sky"] .topbar { background-color: var(--glass); border-bottom: 1px solid var(--glass-edge); }
+@media (min-width: 768px) {
+  :root[data-skin="sky"] .topbar { background-color: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+}
+:root[data-skin="sky"] :is(.menu, .palette) { background-color: var(--glass-strong); border-color: var(--glass-edge); }
+:root[data-skin="sky"] .form-actions { background-color: var(--glass-strong); border-radius: 1.25rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+:root[data-skin="sky"] .pager { padding: 0.5rem 0.75rem; border: 1px solid var(--glass-edge); border-radius: 9999px; background-color: var(--glass); }
+/* Filter chips and segmented switches often sit right on the page: give them glass too. */
+:root[data-skin="sky"] :is(.chip:not(.chip-on, [aria-current="page"], [aria-pressed="true"]), .seg) { background-color: var(--glass); border-color: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* No glass for people who asked their system for less transparency, or without blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.94); --glass-strong: #ffffff; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.92); --glass-strong: #ffffff; }
+}

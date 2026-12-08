@@ -23,7 +23,26 @@ def _block(selector_regex: str) -> dict[str, str]:
 
 LIGHT = _block(r"@theme")
 DARK = {**LIGHT, **_block(r':root\[data-theme="dark"\]')}
-THEMES = {"light": LIGHT, "dark": DARK}
+
+
+def _sky() -> dict[str, str]:
+    """The Sky theme (owner's request): the light colours, but surfaces are white glass at
+    --sky-glass-alpha over the sky picture. Checked at the picture's darkest pixel (worst
+    case); the page title, sidebar and top bar sit on the same glass, so "canvas" is too."""
+    m = re.search(r':root\[data-skin="sky"\]\s*\{(.*?)\n\}', CSS, re.S)
+    assert m, "sky block"
+    darkest = re.search(r"--sky-darkest:\s*(#[0-9a-fA-F]{6})", m.group(1)).group(1)
+    alpha = float(re.search(r"--sky-glass-alpha:\s*([\d.]+)", m.group(1)).group(1))
+    used = float(re.search(r"--glass:\s*rgb\(255 255 255 / ([\d.]+)\)", m.group(1)).group(1))
+    assert used >= alpha, "the glass in use is more transparent than the one checked"
+    rgb = [int(darkest[i : i + 2], 16) for i in (1, 3, 5)]
+    glass = "#" + "".join(f"{round(255 * alpha + c * (1 - alpha)):02x}" for c in rgb)
+    overrides = dict(re.findall(r"--color-([\w-]+):\s*(#[0-9a-fA-F]{6})", m.group(1)))
+    return {**LIGHT, **overrides, "surface": glass, "canvas": glass}
+
+
+SKY = _sky()
+THEMES = {"light": LIGHT, "dark": DARK, "sky": SKY}
 
 
 def _lum(hex_: str) -> float:
@@ -63,7 +82,7 @@ def test_theme_defines_every_mirrored_scale():
             assert f"{hue}-{step}" in LIGHT and f"{hue}-{step}" in DARK, (hue, step)
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["light", "dark", "sky"])
 def test_text_colors_meet_aa_on_surfaces(theme):
     t = THEMES[theme]
     failures = []
@@ -95,7 +114,7 @@ def test_badge_pairs_meet_aa(theme):
     assert not failures, sorted(failures)
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["light", "dark", "sky"])
 def test_buttons_and_charts(theme):
     t = THEMES[theme]
     white = "#ffffff"
@@ -112,7 +131,7 @@ def test_buttons_and_charts(theme):
     assert contrast(t["focus"], t["surface"]) >= 3
 
 
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["light", "dark", "sky"])
 def test_accent_tiles_and_sidebar(theme):
     """Solid accent tiles (.tile-*), the sidebar and the tab bar carry their own colours."""
     t = THEMES[theme]

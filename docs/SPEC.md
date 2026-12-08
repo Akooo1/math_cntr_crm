@@ -1975,3 +1975,25 @@ they have history (every link to a student is PROTECT, the ledger is append-only
   given per person). URLs `/oquvchilar/<id>/ochirish/`, `/takror/`, `/takror-emas/`.
   Migration students 0006.
 
+---
+
+## 37. Sky theme "Osmon" (owner's request)
+
+Owner's request (08.12.2026): a sky picture behind the whole app and "liquid glass" windows,
+switchable with the standard look.
+
+- A fourth choice in the theme switch (top bar and Profil): Yorug' / Qorong'i / Tizim /
+  **Osmon**, remembered per browser like the others. Osmon = the light theme +
+  `data-skin="sky"`.
+- Background: our own generated sky (`static/img/sky.webp`, 54 KB, `scripts/make_sky.py`):
+  the owner's screenshot came from an image search (Google Lens button in the corner, unknown
+  licence), so it isn't used. A photo the owner owns can replace the file.
+- Liquid glass: cards, the page title area, the sidebar, the top bar, menus, the search
+  palette, the pager, sticky form buttons, filter chips and switches are white glass (86 %,
+  blur 18 px, saturate, light edge, soft blue shadow). Text never sits on the bare picture.
+- Readability is tested: every text colour used in the templates must reach WCAG AA on the
+  glass over the picture's darkest pixel (`--sky-darkest`); the chart green is a shade deeper
+  in this theme for the 3:1 graphics rule. People whose system asks for less transparency, or
+  browsers without blur, get near-solid panels.
+- No data, no server change; the setting lives in each browser.
+

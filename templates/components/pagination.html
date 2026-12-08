@@ -1,6 +1,6 @@
 {# "1–25 / 248" and previous / next. Needs `page` (a Paginator page) and `query` (other GET params). #}
 {% if page.paginator.count %}
-  <nav class="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="{% translate 'Pages' %}">
+  <nav class="pager mt-4 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="{% translate 'Pages' %}">
     <p class="tabular-nums text-muted" data-range>{{ page.start_index|raqam }}–{{ page.end_index|raqam }} / {{ page.paginator.count|raqam }}</p>
     {% if page.has_other_pages %}
       <div class="flex items-center gap-2">

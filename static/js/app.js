@@ -55,6 +55,9 @@
     var dark = choice === "dark" || (choice === "system" && media && media.matches);
     root.setAttribute("data-theme", dark ? "dark" : "light");
     root.setAttribute("data-theme-choice", choice);
+    // "sky": the light theme on a sky picture with glass panels (assets/app.css, Sky theme).
+    if (choice === "sky") root.setAttribute("data-skin", "sky");
+    else root.removeAttribute("data-skin");
     document.querySelectorAll("[data-theme-set]").forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-theme-set") === choice ? "true" : "false");
     });

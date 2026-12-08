@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 12:01+0500\n"
+"POT-Creation-Date: 2026-12-08 14:00+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -5320,6 +5320,9 @@ msgstr "Yorug'"
 
 msgid "Dark"
 msgstr "Qorong'i"
+
+msgid "Sky"
+msgstr "Osmon"
 
 msgid "Try a phone number, a surname or a receipt number."
 msgstr "Telefon raqami, familiya yoki chek raqamini kiriting."
