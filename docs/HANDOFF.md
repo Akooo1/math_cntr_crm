@@ -6,13 +6,13 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 ## State (08.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§35; §35 and the bot's staff replies released 08.12.2026
-  (migration billing 0015, schema only; rehearsed with the backup step on the old database).
+  REAL data). `main` = SPEC §1–§36; §36 released 08.12.2026 (migration students 0006, one
+  column; rehearsed with the backup step on the old database).
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
-- Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: SPEC §36 (delete an empty
-  student card, hide a duplicate behind the real card; migration students 0006, one column).
+- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
+  get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
@@ -22,6 +22,8 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 1. The ~50 book payments that went to a monthly fee: the owner fixes them by hand (storno,
    then take again with "Kitoblar va boshqa hisoblar"; same method, today). No code needed.
 2. The Superadmin keeps Telegram connected (backups go only there).
+3. Duplicate students: the owner cleans them up (empty copy: "Kartani o'chirish"; copy in a
+   group: "Guruhdan chiqish" dated its first day, then "Takror deb belgilash").
 
 Noted decisions:
 - Nobody is the Ega yet (owner's choice for now): every Direktor manages users and may delete
