@@ -5,7 +5,7 @@ Read `docs/HANDOFF.md` first (current state, what waits for the owner, how we wo
 ## Project status
 
 - Module 1 (CRM + students + billing), built in phases 0–5. Each phase ends with a stop: report what was built, how to run it and what to check, then **wait for the owner's approval** before starting the next phase.
-- Current phase: **§19–§34 released to `main`** (latest: §33 Superadmin above Direktors with rights taken away and branch limits; §34 backups to the Superadmin, Direktors' daily warnings in Telegram). Waiting for the owner's next request. Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
+- Current phase: **§19–§35 released to `main`** (latest: §35, a 'Kitoblar va boshqa hisoblar' row on the payment screen; the bot tells staff how to connect). Waiting for the owner's next request. Production never has the demo app (`config/settings/prod.py`). Update this line and `docs/HANDOFF.md` at the end of each phase.
 
 ## Ask the owner before
 

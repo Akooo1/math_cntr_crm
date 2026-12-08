@@ -3,18 +3,15 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (05.12.2026)
+## State (08.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§34, §33–§34 released 05.12.2026 (migrations accounts 0003,
-  settings 0004, telegram 0006; rehearsed on a copy: only the Ega's role, one audit entry and
-  Django's tables changed).
+  REAL data). `main` = SPEC §1–§35; §35 and the bot's staff replies released 08.12.2026
+  (migration billing 0015, schema only; rehearsed with the backup step on the old database).
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
-- Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: the bot tells staff how to
-  connect (no SPEC change) and SPEC §35 (a "Kitoblar va boshqa hisoblar" row on the payment
-  screen; migration billing 0015, schema only). New sessions
+- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
   get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
@@ -22,11 +19,9 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 
 ## Waiting for the owner
 
-1. After the §33–§34 release: the Ega (if anyone was) is now the Superadmin; if nobody was, a
-   Direktor sets their own role to Superadmin in Sozlamalar → Foydalanuvchilar. The
-   Superadmin connects Telegram on Profil (backups go only there; with no recipient, an
-   update that changes the database stops at the backup).
-2. Check the moved student from 03.12 in Hisobotlar → "Boshqa guruhga o'tkazilganlar".
+1. The ~50 book payments that went to a monthly fee: the owner fixes them by hand (storno,
+   then take again with "Kitoblar va boshqa hisoblar"; same method, today). No code needed.
+2. The Superadmin keeps Telegram connected (backups go only there).
 
 Noted decisions:
 - Nobody is the Ega yet (owner's choice for now): every Direktor manages users and may delete
