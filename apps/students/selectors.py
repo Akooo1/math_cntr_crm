@@ -13,6 +13,7 @@ from apps.core import dates
 from apps.core.permissions import (
     accessible_branch_ids,
     apply_branch_filter,
+    has_perm,
     require_perm,
     scope_by_branch,
 )
@@ -32,10 +33,21 @@ def _is_teacher(user) -> bool:
 # --- Students -----------------------------------------------------------------------
 
 
+def _in_branches(ids) -> Q:
+    """Students of these branches (SPEC §38): their home branch, or a group (any time) in
+    one of them. A student can study in several branches; each branch sees them."""
+    groups_there = Enrollment.objects.filter(student=OuterRef("pk"), group__branch_id__in=ids)
+    return Q(branch_id__in=ids) | Q(Exists(groups_there))
+
+
 def _scoped(user, branch_filter=None):
     require_perm(user, "students.view")
     qs = Student.objects.select_related("branch")
-    qs = apply_branch_filter(scope_by_branch(qs, user), branch_filter)
+    ids = accessible_branch_ids(user)
+    if ids is not None:
+        qs = qs.filter(_in_branches(ids))
+    if branch_filter is not None:
+        qs = qs.filter(_in_branches([branch_filter]))
     if _is_teacher(user):
         mine = Enrollment.objects.filter(
             student=OuterRef("pk"), group__teacher=user, status__in=OPEN
@@ -132,7 +144,55 @@ def get_group(user, pk) -> Group:
 
 
 def enrollable_groups(user, student: Student):
-    return groups_for(user).filter(branch=student.branch).exclude(status=Group.Status.FINISHED)
+    """Any open group the person may manage, in any branch (SPEC §38: a student can study in
+    several branches; the card keeps its home branch)."""
+    return groups_for(user).exclude(status=Group.Status.FINISHED)
+
+
+def can_see_student(user, student: Student) -> bool:
+    ids = accessible_branch_ids(user)
+    return ids is None or Student.objects.filter(_in_branches(ids), pk=student.pk).exists()
+
+
+def get_student_for_enroll(user, pk, phone: str = "") -> Student:
+    """The enrol page: a student this person sees, or one of another branch whose phone
+    they typed on the new-student form (SPEC §38: knowing the phone is the proof; nobody
+    browses other branches' students)."""
+    from apps.core import phone as phones
+
+    try:
+        return get_student(user, pk)
+    except Http404:
+        number = phones.normalize_or_none(phone or "")
+        student = (
+            Student.objects.select_related("branch", "duplicate_of")
+            .filter(pk=pk, duplicate_of__isnull=True)
+            .first()
+        )
+        if (
+            number
+            and student is not None
+            and number in (student.phone, student.parent_phone, student.extra_phone)
+            and has_perm(user, "students.manage")
+        ):
+            return student
+        raise
+
+
+def branch_for(user, student: Student):
+    """The branch a person works with this student in: the home branch if they work there,
+    else the branch of one of the student's groups that they work in (payments, books)."""
+    ids = accessible_branch_ids(user)
+    if ids is None or student.branch_id in ids:
+        return student.branch
+    there = Enrollment.objects.filter(student=student, group__branch_id__in=ids).select_related(
+        "group__branch"
+    )
+    e = (
+        there.filter(status__in=OPEN).order_by("-start_date").first()
+        or there.order_by("-start_date").first()
+    )
+    return e.group.branch if e else None
 
 
 # --- Lessons and attendance -----------------------------------------------------------
@@ -243,6 +303,11 @@ class Match:
     reason: str  # "phone" (the same student phone: refused), "parent_phone", "name"
     student: Student | None  # None when the student is in a branch the user can't see
     branch_name: str
+    # Another branch's student found by a phone the user typed (SPEC §38): its id and that
+    # phone, for "add to a group of my branch". Not for name matches (no proof).
+    other_id: int | None = None
+    phone: str = ""
+    name: str = ""
 
 
 @dataclass
@@ -270,15 +335,25 @@ def matches(user, data: dict, exclude_id=None) -> Matches:
     and date of birth only warn. Outside the user's branches only the branch is shown."""
     from apps.core.text import search_key
 
-    allowed = accessible_branch_ids(user)
     out, seen = Matches(), set()
+    typed = {p for p in (data.get("phone"), data.get("parent_phone"), data.get("extra_phone")) if p}
 
     def add(kind, s, bucket):
         if s.pk in seen or s.pk == exclude_id:
             return
         seen.add(s.pk)
-        visible = allowed is None or s.branch_id in allowed
-        bucket.append(Match(kind, s if visible else None, s.branch.name))
+        if can_see_student(user, s):
+            bucket.append(Match(kind, s, s.branch.name))
+            return
+        # Another branch's student found by a phone the user typed: they may add them to a
+        # group of their own branch (SPEC §38). A name match alone reveals only the branch.
+        hit = next((p for p in (s.phone, s.parent_phone, s.extra_phone) if p in typed), "")
+        if kind != "name" and hit:
+            bucket.append(
+                Match(kind, None, s.branch.name, other_id=s.pk, phone=hit, name=s.full_name)
+            )
+        else:
+            bucket.append(Match(kind, None, s.branch.name))
 
     phone, parent = data.get("phone") or "", data.get("parent_phone") or ""
     owner = own_phone_owner(phone, exclude_id)

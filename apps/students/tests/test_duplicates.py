@@ -72,7 +72,22 @@ def test_same_name_and_birth_date_warns(login, admin_a, branch_a):
     assert "Karimov Aziz" in page_text(box)
 
 
-def test_live_box_shows_other_branch_by_name_only(login, admin_a, director, branch_b):
-    make_student(director, branch_b, phone="+998901112233", last_name="Yashirin")
-    text = page_text(login(admin_a).get("/oquvchilar/dublikat/?phone=90+111+22+33"))
+def test_live_box_other_branch_by_phone_offers_my_group(login, admin_a, director, branch_b):
+    """SPEC §38: the typed phone is the proof; the student can join my branch's group."""
+    s = make_student(director, branch_b, phone="+998901112233", last_name="Yashirin")
+    html = login(admin_a).get("/oquvchilar/dublikat/?phone=90+111+22+33").content.decode()
+    assert branch_b.name in html and "Yashirin" in html
+    assert f"/oquvchilar/{s.pk}/guruhga-qoshish/?telefon=%2B998901112233" in html
+
+
+def test_live_box_other_branch_by_name_shows_the_branch_only(
+    login, admin_a, director, branch_a, branch_b
+):
+    make_student(
+        director, branch_b, last_name="Yashirin", first_name="Aziz", birth_date=dt.date(2013, 3, 14)
+    )
+    data = form(
+        branch_a, parent_phone="93 000 00 01", birth_date="14.03.2013", last_name="Yashirin"
+    )
+    text = page_text(login(admin_a).get("/oquvchilar/dublikat/", data))
     assert branch_b.name in text and "Yashirin" not in text

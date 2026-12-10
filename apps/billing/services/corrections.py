@@ -32,7 +32,9 @@ def correct_charge(*, actor, charge: Charge, new_net: int, reason: str):
 def manual_charge(*, actor, student, amount: int, due_date: dt.date, description: str) -> Charge:
     """An extra charge (e.g. a textbook). Direktor only."""
     require_perm(actor, "billing.reverse")
-    ensure_branch_access(actor, student.branch_id)
+    from .payments import work_branch
+
+    branch = work_branch(actor, student)  # SPEC §38: the branch this person works in
     if amount <= 0:
         raise ValidationError(_("The amount must be positive."))
     if not description.strip():
@@ -40,7 +42,7 @@ def manual_charge(*, actor, student, amount: int, due_date: dt.date, description
     return ledger.create_charge(
         actor=actor,
         student_id=student.pk,
-        branch_id=student.branch_id,
+        branch_id=branch.pk,
         kind=Charge.Kind.MANUAL,
         due_date=due_date,
         base_amount=amount,

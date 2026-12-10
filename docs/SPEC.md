@@ -324,7 +324,7 @@ Rules marked **[Q-n]** depend on an answer in section 9. The text states my reco
 
 ### 6.1 Branches and roles
 
-- A student belongs to exactly one branch and can only be enrolled in groups of that branch. Moving a student to another branch is a Direktor action (audited). Their ledger history moves with them, but past payments keep the branch where they were received.
+- A student has one card and one **home** branch. **Changed by §38:** they can be enrolled in groups of any branch; each group's money belongs to the group's branch.
 - One role per user. Teachers may belong to several branches.
 
 ### 6.2 CRM
@@ -1521,8 +1521,7 @@ Section code: `SettingsSection.branch_field` / `list_queryset(request)`.
 
 ### 23.2 One student in several groups
 
-A student can be in several groups of their branch (not of another branch; a student belongs
-to one branch). Each group charges its own full monthly fee; there is no automatic discount
+A student can be in several groups (since §38 also in other branches' groups). Each group charges its own full monthly fee; there is no automatic discount
 for a 2nd or 3rd group (owner's decision; a Chegirma can be added by hand). Every screen
 (profile, list and its group filter, Qarzdorlar, Davomat for each teacher, the parent bot)
 shows every group; `tests/test_several_groups.py`.
@@ -1996,4 +1995,31 @@ switchable with the standard look.
   in this theme for the 3:1 graphics rule. People whose system asks for less transparency, or
   browsers without blur, get near-solid panels.
 - No data, no server change; the setting lives in each browser.
+
+---
+
+## 38. A student studying in several branches (owner's request)
+
+Owner's decision (10.12.2026): a student of branch A may also study in branch B at the same
+time. Replaces "a student can only be enrolled in groups of their branch" (§4.5, §23.2).
+
+- **One card, a home branch** (`students_student.branch`, unchanged; no new table or
+  column). Groups of **any** branch can be chosen on "Guruhga qo'shish"; the person enrolling
+  must work in the group's branch. Moving between groups of different branches works the same
+  (access to the target group's branch needed).
+- **Who sees the student:** staff of the home branch, and staff of any branch where the
+  student has (or had) a group (`students.selectors._in_branches`). The top-bar branch
+  switcher follows the same rule. Teachers still see only their groups' students.
+- **Getting there from branch B:** on the new-student form, typing the phone of a branch-A
+  student (own, parent's or extra phone) shows the student's name and branch with
+  "Filialimdagi guruhga qo'shish", which opens the enrol page for that card offering only the
+  user's own branches' groups. The typed phone is the proof: without it the card stays "not
+  found" (`selectors.get_student_for_enroll`). A match by name and birth date alone still
+  shows only the branch. A second card is still refused (§24.1).
+- **Money:** charges of a group belong to the group's branch (as before). A payment, a
+  refund, an extra charge or a book given by branch-B staff goes to branch B (its Kassa, its
+  receipt numbers, its stock): `billing.services.payments.work_branch()` = the home branch if
+  the person works there, else the branch of the student's group they work in. The balance is
+  one per student, across branches; branch-B staff see the whole card's account.
+- Editing the card, deleting it or marking it a duplicate stay with the home branch.
 

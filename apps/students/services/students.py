@@ -47,7 +47,10 @@ def _refuse_taken_phone(actor, phone: str, exclude_id=None) -> None:
             % {"name": owner.full_name, "branch": owner.branch.name}
         )
     raise ValidationError(
-        _("A student with this phone is already registered in another branch: %(branch)s.")
+        _(
+            "A student with this phone is already registered in another branch: %(branch)s. "
+            "Use 'Add to a group of my branch' below instead of a new card."
+        )
         % {"branch": owner.branch.name}
     )
 

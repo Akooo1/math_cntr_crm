@@ -45,8 +45,9 @@ class TestEnroll:
         with pytest.raises(ValidationError):  # already in the group
             services.enroll(actor=admin_a, student=student, group=group, start_date=D(2026, 10, 1))
         other = make_group(director, branch_b)
-        with pytest.raises((ValidationError, Http404)):  # other branch
-            services.enroll(actor=director, student=student, group=other, start_date=D(2026, 10, 1))
+        with pytest.raises(Http404):  # SPEC §38: only someone who works in the group's branch
+            services.enroll(actor=admin_a, student=student, group=other, start_date=D(2026, 10, 1))
+        services.enroll(actor=director, student=student, group=other, start_date=D(2026, 10, 1))
 
     def test_capacity_needs_override(self, admin_a, branch_a, group):
         for _ in range(2):

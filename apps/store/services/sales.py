@@ -154,12 +154,15 @@ def _book_description(product: Product, qty: int) -> str:
     return _("Book: %(name)s × %(qty)d") % {"name": product.name, "qty": qty}
 
 
-def _give_on_account(*, actor, student: Student, product: Product, qty: int, day, price) -> Sale:
+def _give_on_account(
+    *, actor, student: Student, product: Product, qty: int, day, price, branch_id=None
+) -> Sale:
+    branch_id = branch_id or student.branch_id
     total = price.amount * qty
     charge = billing.ledger.create_charge(
         actor=actor,
         student_id=student.pk,
-        branch_id=student.branch_id,
+        branch_id=branch_id,
         kind=Charge.Kind.MANUAL,
         due_date=day + dt.timedelta(days=get_setting("store.book_due_days")),
         base_amount=total,
@@ -170,7 +173,7 @@ def _give_on_account(*, actor, student: Student, product: Product, qty: int, day
     )
     return _write_sale(
         actor=actor,
-        branch_id=student.branch_id,
+        branch_id=branch_id,
         day=day,
         wanted={product.pk: qty},
         products={product.pk: product},
@@ -197,7 +200,9 @@ def give_book(
     """Kitob berish from the student card. With `method`: paid now (a counter sale with the
     student attached; Kassa in, ledger untouched). Without: a charge due in N days."""
     require_perm(actor, "store.sell")
-    ensure_branch_access(actor, student.branch_id)
+    # The branch this person works in with the student (SPEC §38): its stock and Kassa.
+    branch = billing.payments.work_branch(actor, student)
+    ensure_branch_access(actor, branch.pk)
     if quantity is None or quantity <= 0:
         raise ValidationError(_("The quantity must be at least 1."))
     if method is not None:
@@ -205,20 +210,26 @@ def give_book(
     today = dates.today()
     with transaction.atomic():
         if method is not None:
-            _check_open_day(student.branch_id, today)
+            _check_open_day(branch.pk, today)
         products = lock_products([product.pk])
         product = products.get(product.pk)
         _check_book(product)
-        _take_stock(student.branch_id, {product.pk: quantity}, products)
+        _take_stock(branch.pk, {product.pk: quantity}, products)
         price = price_on(product, today)
         if method is None:
             sale = _give_on_account(
-                actor=actor, student=student, product=product, qty=quantity, day=today, price=price
+                actor=actor,
+                student=student,
+                product=product,
+                qty=quantity,
+                day=today,
+                price=price,
+                branch_id=branch.pk,
             )
         else:
             sale = _write_sale(
                 actor=actor,
-                branch_id=student.branch_id,
+                branch_id=branch.pk,
                 day=today,
                 wanted={product.pk: quantity},
                 products=products,

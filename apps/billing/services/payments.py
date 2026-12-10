@@ -26,6 +26,20 @@ from .allocation import rebuild_for_student
 from .cash import lock_day
 
 
+def work_branch(actor, student):
+    """Where this person takes this student's money (SPEC §38): the student's home branch
+    if they work there, else the branch of the student's group they work in. Someone who
+    sees neither gets "not found"."""
+    from django.http import Http404
+
+    from apps.students import selectors as student_selectors
+
+    branch = student_selectors.branch_for(actor, student)
+    if branch is None:
+        raise Http404
+    return branch
+
+
 def next_receipt(branch: Branch) -> tuple[int, str]:
     """Gapless per-branch number under a row lock (SPEC Q-15)."""
     ReceiptCounter.objects.bulk_create([ReceiptCounter(branch=branch)], ignore_conflicts=True)
@@ -110,9 +124,9 @@ def record_payment(
     charges of any group; NO_GROUP pays only charges without a group (books, §35).
     `for_group` is a one-part shortcut. Neither = oldest charges first (SPEC 6.4.6)."""
     require_perm(actor, "billing.payment.create")
-    branch = branch or student.branch
+    home = work_branch(actor, student)  # also: the student is one this person sees
+    branch = branch or home
     ensure_branch_access(actor, branch.pk)
-    ensure_branch_access(actor, student.branch_id)
     if amount <= 0:
         raise ValidationError(_("The amount must be positive."))
     if student.duplicate_of_id:
@@ -287,7 +301,10 @@ def refund_on_leave(*, actor, enrollment, amount: int, method: PaymentMethod) ->
 
 
 def _refund(*, actor, student, amount, method, reason, for_enrollment=None) -> Payment:
-    ensure_branch_access(actor, student.branch_id)
+    # The money leaves the Kassa of the group's branch (a leave refund) or of the branch
+    # this person works in with the student (SPEC §38).
+    branch = for_enrollment.group.branch if for_enrollment else work_branch(actor, student)
+    ensure_branch_access(actor, branch.pk)
     if not reason.strip():
         raise ValidationError(_("Write the reason."))
     if amount <= 0:
@@ -302,11 +319,11 @@ def _refund(*, actor, student, amount, method, reason, for_enrollment=None) -> P
             raise ValidationError(
                 _("Only the credit can be refunded: %(credit)s.") % {"credit": money_text(credit)}
             )
-        _check_day(student.branch_id, today, method)
-        seq, number = next_receipt(student.branch)
+        _check_day(branch.pk, today, method)
+        seq, number = next_receipt(branch)
         row = _insert(
             student=student,
-            branch=student.branch,
+            branch=branch,
             kind=Payment.Kind.REFUND,
             amount=amount,
             method=method,

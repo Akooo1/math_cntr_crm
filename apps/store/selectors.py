@@ -18,6 +18,7 @@ from apps.core.permissions import (
     scope_by_branch,
 )
 from apps.settings.models import Branch
+from apps.students import selectors as student_selectors
 
 from .domain import margin as margin_math
 from .domain import stock as stock_math
@@ -157,7 +158,8 @@ def get_sale(user, pk) -> Sale:
 def student_books(user, student) -> list[dict]:
     """Books given to a student, newest first, with whether a book on account is paid."""
     require_perm(user, "store.view")
-    ensure_branch_access(user, student.branch_id)
+    if not student_selectors.can_see_student(user, student):  # home or a group here (§38)
+        raise Http404
     sales = list(
         Sale.objects.filter(student=student)
         .select_related("method", "reversal")

@@ -47,3 +47,13 @@ duplicates out (every list starts there); `get_student` still opens them. Servic
 `unmark_duplicate`; higher modules add conditions with `register_duplicate_check(fn)`
 (billing: no debt, no credit).
 
+## Several branches (SPEC §38)
+
+A student keeps one card and a home branch but may be in groups of any branch.
+`selectors._in_branches(ids)`: home branch in `ids` or an enrollment in a group there; it
+drives `students_for` / `get_student` and the branch switcher. `enrollable_groups` lists all
+groups the user may manage; `enroll` checks access to the group's branch.
+`get_student_for_enroll(user, pk, phone)` lets another branch's staff enrol a student whose
+phone they typed. `branch_for(user, student)` is the branch a person works with the student
+in (payments, books).
+

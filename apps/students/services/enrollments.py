@@ -52,8 +52,7 @@ def open_seats(group: Group) -> int:
 
 
 def _check_group(group: Group, student: Student, day, *, capacity_override: bool):
-    if group.branch_id != student.branch_id:
-        raise ValidationError(_("The group is in another branch."))
+    # Any branch's group (SPEC §38): the student keeps one card and its home branch.
     if group.status == Group.Status.FINISHED:
         raise ValidationError(_("The group has finished."))
     if day < group.start_date:
@@ -114,8 +113,9 @@ def enroll(
     skip_extensions: bool = False,
     import_batch=None,
 ) -> Enrollment:
-    _check(actor, student.branch_id)
-    ensure_branch_access(actor, group.branch_id)
+    # Whoever runs the group's branch enrolls (SPEC §38); the view decides who may see the
+    # student (their branches, or the phone they typed for another branch's student).
+    _check(actor, group.branch_id)
     if student.duplicate_of_id:
         raise ValidationError(_("This card is a duplicate: use the real card."))
     with transaction.atomic():
@@ -163,6 +163,7 @@ def move(
             raise ValidationError(_("Choose another group."))
         if effective_date < old.start_date:
             raise ValidationError(_("The date is before the student joined the group."))
+        ensure_branch_access(actor, target_group.branch_id)
         target = Group.objects.select_for_update().get(pk=target_group.pk)
         _check_group(target, old.student, effective_date, capacity_override=capacity_override)
         before = audit.snapshot(old)

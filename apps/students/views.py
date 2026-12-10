@@ -306,8 +306,12 @@ def enroll(request, pk):
     """Enroll into one or several groups. Each group's money step (charge, discount,
     installment plan) is confirmed on its own, one after another; `tayyor` carries the
     groups already done between the steps."""
-    student = selectors.get_student(request.user, pk)
-    back = reverse("students:detail", args=[student.pk])
+    student = selectors.get_student_for_enroll(request.user, pk, request.GET.get("telefon", ""))
+    back = (
+        reverse("students:detail", args=[student.pk])
+        if selectors.can_see_student(request.user, student)
+        else reverse("students:list")
+    )
     form = EnrollForm(
         request.POST or None, groups=selectors.enrollable_groups(request.user, student)
     )
