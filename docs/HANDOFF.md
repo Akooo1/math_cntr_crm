@@ -6,12 +6,12 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 ## State (08.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§38; §37–§38 released 10.12.2026 (no database change).
+  REAL data). `main` = SPEC §1–§39; §39 released 11.12.2026 (no database change).
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
-- Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: SPEC §39 (the Direktor's
-  "Filialni o'zgartirish" for a student card; no database change).
+- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
+  get their own branch name: start it from `main`.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
