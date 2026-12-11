@@ -179,3 +179,36 @@ def unmark_duplicate(*, actor, student: Student) -> Student:
             branch_id=copy.branch_id,
         )
     return copy
+
+
+# --- Home branch (SPEC §39) -----------------------------------------------------------------
+
+
+def change_branch(*, actor, student: Student, branch, reason: str) -> Student:
+    """Move the card to another home branch. Only the card moves: its groups, charges and
+    payments stay where they are (a payment keeps the branch that took it); groups in other
+    branches are changed with "Boshqa guruhga o'tkazish" (§38)."""
+    require_perm(actor, "students.change_branch")
+    ensure_branch_access(actor, student.branch_id)
+    ensure_branch_access(actor, branch.pk)
+    if not (reason or "").strip():
+        raise ValidationError(_("Write the reason."))
+    if not branch.is_active:
+        raise ValidationError(_("This branch is not active."))
+    with transaction.atomic():
+        card = Student.objects.select_for_update().get(pk=student.pk)
+        if card.branch_id == branch.pk:
+            raise ValidationError(_("The student is already in this branch."))
+        before = audit.snapshot(card)
+        card.branch = branch
+        card.save(update_fields=["branch"])
+        audit.record(
+            actor,
+            "students.student.change_branch",
+            card,
+            before=before,
+            after=audit.snapshot(card),
+            branch_id=branch.pk,
+            reason=reason.strip(),
+        )
+    return card

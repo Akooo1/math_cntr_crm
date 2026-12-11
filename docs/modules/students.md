@@ -57,3 +57,8 @@ groups the user may manage; `enroll` checks access to the group's branch.
 phone they typed. `branch_for(user, student)` is the branch a person works with the student
 in (payments, books).
 
+## Changing the home branch (SPEC §39)
+
+`services.change_branch(actor, student, branch, reason)`: right `students.change_branch`,
+access to both branches, audited. Only `Student.branch` changes.
+

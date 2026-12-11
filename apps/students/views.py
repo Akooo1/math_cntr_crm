@@ -21,6 +21,7 @@ from apps.settings.models import Branch
 from . import extensions, selectors, services
 from .forms import (
     ActionForm,
+    ChangeBranchForm,
     DeleteStudentForm,
     DuplicateForm,
     EnrollForm,
@@ -164,6 +165,33 @@ def student_edit(request, pk):
     return render(request, "students/student_form.html", {"form": form, "student": student})
 
 
+@perm_required("students.change_branch")
+def student_change_branch(request, pk):
+    """Move the card to another home branch (SPEC §39)."""
+    student = selectors.get_student(request.user, pk)
+    form = ChangeBranchForm(
+        request.POST or None,
+        branch_ids=accessible_branch_ids(request.user),
+        current=student.branch_id,
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            services.change_branch(
+                actor=request.user,
+                student=student,
+                branch=form.cleaned_data["branch"],
+                reason=form.cleaned_data["reason"],
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, _("The student's branch was changed."))
+            return redirect("students:detail", pk=student.pk)
+    return render(
+        request, "students/student_change_branch.html", {"student": student, "form": form}
+    )
+
+
 @perm_required("students.delete")
 def student_delete(request, pk):
     """Delete a card entered by mistake (only without history, SPEC §36)."""
@@ -249,6 +277,8 @@ def student_detail(request, pk):
             "panels": panels,
             "can_manage": has_perm(request.user, "students.manage") and not student.duplicate_of_id,
             "can_delete": has_perm(request.user, "students.delete"),
+            "can_change_branch": has_perm(request.user, "students.change_branch")
+            and not student.duplicate_of_id,
         },
     )
 

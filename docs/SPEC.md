@@ -2023,3 +2023,20 @@ time. Replaces "a student can only be enrolled in groups of their branch" (§4.5
   one per student, across branches; branch-B staff see the whole card's account.
 - Editing the card, deleting it or marking it a duplicate stay with the home branch.
 
+---
+
+## 39. Changing a student's home branch (owner's request)
+
+Owner's request (11.12.2026): transfer a student to another branch. The planned Direktor action
+of §4.5 ("moving a student to another branch"), finally built.
+
+- Student page → menu → **"Filialni o'zgartirish"**: the new branch (active branches the person
+  works in) and a reason. Right `students.change_branch` (Direktor; the Superadmin has it).
+  Audited as `students.student.change_branch` (before / after, reason).
+- **Only the card moves** (`students_student.branch`). Groups, charges and payments stay as
+  they are; a payment keeps the branch that took it. Groups are changed with "Boshqa guruhga
+  o'tkazish" to a group of the new branch (§38), before or after.
+- After the change the new branch's staff own the card (see it, edit it); the old branch still
+  sees the student while they have or had a group there (§38).
+- No data-model change.
+

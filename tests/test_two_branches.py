@@ -133,3 +133,49 @@ def test_branch_switcher_shows_the_student_in_both_branches(
     assert s in selectors.students_for(director, branch_filter=branch_a.pk)
     assert s in selectors.students_for(director, branch_filter=branch_b.pk)
     assert "Ikkifilial" in page_text(login(admin_b).get("/oquvchilar/"))
+
+
+class TestChangeBranch:
+    """SPEC §39: the Direktor moves the card to another home branch; only the card moves."""
+
+    def test_the_card_moves_money_stays(self, setup, director, admin_a, admin_b, branch_b, cash):
+        from apps.core.models import AuditLog
+
+        s = setup["student"]
+        st.enroll(actor=admin_a, student=s, group=setup["a"], start_date=D(2026, 11, 2))
+        paid = billing_services.payments.record_payment(
+            actor=admin_a, student=s, amount=100_000, method=cash, paid_on=D(2026, 11, 16)
+        )
+        st.change_branch(actor=director, student=s, branch=branch_b, reason="ko'chdi")
+        s.refresh_from_db()
+        assert s.branch == branch_b
+        paid.refresh_from_db()
+        assert paid.branch_id != branch_b.pk  # a payment keeps the branch that took it
+        assert Charge.objects.filter(student=s).first().branch_id == setup["a"].branch_id
+        assert s in selectors.students_for(admin_b)  # now branch B's card
+        assert s in selectors.students_for(admin_a)  # still in a branch-A group
+        log = AuditLog.objects.get(action="students.student.change_branch")
+        assert log.reason == "ko'chdi"
+
+    def test_rules(self, setup, director, admin_a, branch_a, branch_b, login):
+        from django.core.exceptions import PermissionDenied, ValidationError
+
+        s = setup["student"]
+        with pytest.raises(PermissionDenied):
+            st.change_branch(actor=admin_a, student=s, branch=branch_b, reason="x")
+        with pytest.raises(ValidationError):
+            st.change_branch(actor=director, student=s, branch=branch_a, reason="x")
+        with pytest.raises(ValidationError):
+            st.change_branch(actor=director, student=s, branch=branch_b, reason=" ")
+        assert login(admin_a).get(f"/oquvchilar/{s.pk}/filial/").status_code == 403
+
+    def test_screen(self, setup, director, branch_a, branch_b, login):
+        s = setup["student"]
+        c = login(director)
+        form = c.get(f"/oquvchilar/{s.pk}/filial/").context["form"]
+        assert list(form.fields["branch"].queryset) == [branch_b]
+        resp = c.post(f"/oquvchilar/{s.pk}/filial/", {"branch": branch_b.pk, "reason": "ko'chdi"})
+        assert resp.status_code == 302
+        s.refresh_from_db()
+        assert s.branch == branch_b
+        assert branch_b.name in page_text(c.get(f"/oquvchilar/{s.pk}/"))

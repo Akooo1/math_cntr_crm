@@ -128,6 +128,13 @@ def students_cases(o) -> dict[str, list[Case]]:
             two("students:edit", "/oquvchilar/{}/tahrirlash/", "student", manage, manage_other),
             # SPEC §36: the Direktor's (a missing right is 403 before the branch is looked at).
             two(
+                "students:change_branch",
+                "/oquvchilar/{}/filial/",
+                "student",
+                director_only,
+                director_only,
+            ),
+            two(
                 "students:delete",
                 "/oquvchilar/{}/ochirish/",
                 "student",

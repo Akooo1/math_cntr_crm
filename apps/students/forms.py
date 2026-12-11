@@ -135,6 +135,18 @@ class ScheduleForm(StyledForm):
 # --- Enrollment actions ------------------------------------------------------------------
 
 
+class ChangeBranchForm(StyledForm):
+    branch = forms.ModelChoiceField(label=_("New branch"), queryset=Branch.objects.none())
+    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea)
+
+    def __init__(self, *args, branch_ids=None, current=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = _branches(branch_ids)
+        if current is not None:
+            qs = qs.exclude(pk=current)
+        self.fields["branch"].queryset = qs
+
+
 class DeleteStudentForm(StyledForm):
     reason = forms.CharField(label=_("Reason"), widget=forms.Textarea)
 

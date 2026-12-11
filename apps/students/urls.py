@@ -11,6 +11,7 @@ urlpatterns = [
     path("oquvchilar/<int:pk>/", views.student_detail, name="detail"),
     path("oquvchilar/<int:pk>/tahrirlash/", views.student_edit, name="edit"),
     path("oquvchilar/<int:pk>/ochirish/", views.student_delete, name="delete"),
+    path("oquvchilar/<int:pk>/filial/", views.student_change_branch, name="change_branch"),
     path("oquvchilar/<int:pk>/takror/", views.student_duplicate, name="duplicate"),
     path("oquvchilar/<int:pk>/takror-emas/", views.student_not_duplicate, name="not_duplicate"),
     path("oquvchilar/<int:pk>/guruhga-qoshish/", views.enroll, name="enroll"),

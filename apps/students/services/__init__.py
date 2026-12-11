@@ -17,6 +17,7 @@ from .groups import cancel_lesson, generate_lessons, restore_lesson, save_group
 from .importing import Context as ImportContext
 from .importing import ImportKind, ParseResult, RowError, register_import_kind
 from .students import (
+    change_branch,
     create_student,
     delete_student,
     mark_duplicate,
@@ -47,6 +48,7 @@ __all__ = [
     "register_enrollment_extension",
     "register_duplicate_check",
     "delete_student",
+    "change_branch",
     "mark_duplicate",
     "unmark_duplicate",
     "register_import_kind",

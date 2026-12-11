@@ -25,6 +25,8 @@ register_permission("students.manage", _("Manage students and enrollments"), {D,
 register_permission(
     "students.delete", _("Delete students and mark duplicates"), {D}, grantable=True
 )
+# Moving a card to another home branch (SPEC §39): the Direktor's.
+register_permission("students.change_branch", _("Change a student's branch"), {D})
 register_permission("groups.view", _("View groups"), {D, A, M, T})
 register_permission("groups.manage", _("Manage groups and lessons"), {D, A})
 register_permission("attendance.mark", _("Mark attendance"), {D, A, T})

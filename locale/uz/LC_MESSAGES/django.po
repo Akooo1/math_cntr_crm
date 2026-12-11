@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 14:04+0500\n"
+"POT-Creation-Date: 2026-12-11 16:15+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -3945,6 +3945,9 @@ msgstr ""
 msgid "Add at least one lesson to the weekly schedule."
 msgstr "Haftalik jadvalga kamida bitta dars qo'shing."
 
+msgid "New branch"
+msgstr "Yangi filial"
+
 msgid "The real card"
 msgstr "Asl karta"
 
@@ -4201,6 +4204,9 @@ msgstr "O'quvchilar va guruhlarni boshqarish"
 msgid "Delete students and mark duplicates"
 msgstr "O'quvchini o'chirish va takror deb belgilash"
 
+msgid "Change a student's branch"
+msgstr "O'quvchining filialini o'zgartirish"
+
 msgid "View groups"
 msgstr "Guruhlarni ko'rish"
 
@@ -4373,6 +4379,12 @@ msgstr "Takror karta boshqa takror kartaga bog'lanolmaydi."
 
 msgid "Take the copy out of its groups first (Guruhdan chiqish)."
 msgstr "Avval nusxani guruhlardan chiqaring (Guruhdan chiqish)."
+
+msgid "This branch is not active."
+msgstr "Bu filial faol emas."
+
+msgid "The student is already in this branch."
+msgstr "O'quvchi allaqachon shu filialda."
 
 msgid "a student in another branch"
 msgstr "boshqa filialdagi o'quvchi"
@@ -4553,6 +4565,20 @@ msgstr "Faylni tuzatib, qayta yuklang. Hech narsa saqlanmadi."
 msgid "Row %(n)s"
 msgstr "%(n)s-qator"
 
+msgid "Change branch"
+msgstr "Filialni o'zgartirish"
+
+#, python-format
+msgid ""
+"Now: %(branch)s. Only the card moves: its groups, charges and payments stay "
+"where they are, and past payments keep the branch that took them. Move the "
+"student to a group of the new branch with \"Boshqa guruhga o'tkazish\"."
+msgstr ""
+"Hozir: %(branch)s. Faqat karta ko'chadi: guruhlari, hisoblanganlari va "
+"to'lovlari o'z joyida qoladi, oldingi to'lovlar qabul qilingan filialida "
+"qoladi. O'quvchini yangi filialdagi guruhga \"Boshqa guruhga o'tkazish\" "
+"orqali o'tkazing."
+
 msgid "Delete the card"
 msgstr "Kartani o'chirish"
 
@@ -4639,6 +4665,9 @@ msgstr "Birinchi o'quvchini qo'shing yoki ro'yxatni Excel'dan import qiling."
 
 msgid "Student created."
 msgstr "O'quvchi yaratildi."
+
+msgid "The student's branch was changed."
+msgstr "O'quvchining filiali o'zgartirildi."
 
 msgid "The card was deleted."
 msgstr "Karta o'chirildi."

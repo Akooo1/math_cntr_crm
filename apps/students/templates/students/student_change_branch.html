@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block heading %}{% translate "Change branch" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'students:detail' student.pk %}">{{ student.full_name }}</a>{% endblock %}
+{% block content %}
+  <div class="max-w-xl">
+    <form method="post" class="card space-y-4 p-5" novalidate>{% csrf_token %}
+      {% include "components/form_errors.html" %}
+      <p class="text-sm text-slate-600">{% blocktranslate with branch=student.branch.name %}Now: {{ branch }}. Only the card moves: its groups, charges and payments stay where they are, and past payments keep the branch that took them. Move the student to a group of the new branch with "Boshqa guruhga o'tkazish".{% endblocktranslate %}</p>
+      {% field form.branch %}
+      {% field form.reason %}
+      <div class="form-actions justify-end pt-2">
+        <a href="{% url 'students:detail' student.pk %}" class="btn-secondary">{% translate "Cancel" %}</a>
+        <button class="btn-primary">{% icon "check" %}{% translate "Change branch" %}</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
