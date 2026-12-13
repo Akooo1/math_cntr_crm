@@ -211,6 +211,7 @@ Inside a module:
 | Money in the Kassa / cash in / cash out / left (Kassa page) | Kassadagi pul / Kirim / Chiqim / Qoldiq |
 | Moved students (report) / rest of the month (after a move) / keep the discount | Boshqa guruhga o'tkazilganlar / Oyning qolgan qismi / Chegirmani saqlash |
 | Books and other charges (payment row, SPEC §35) | Kitoblar va boshqa hisoblar |
+| Course payments / book payments / Kassa sections (SPEC §40) / part of the receipt | Kurs to'lovlari / Kitob to'lovlari / Kassa bo'limlari / chekning bir qismi |
 | Delete the card / mark as a duplicate / the real card / not a duplicate (SPEC §36) | Kartani o'chirish / Takror deb belgilash / Asl karta / Takror emas |
 
 Add new terms here before using them in the UI.

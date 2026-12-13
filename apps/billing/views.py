@@ -754,11 +754,15 @@ def cash_report(request):
         raise Http404
     day = _date(request.GET.get("sana")) or dates.today()
     report = services.cash.day_report(branch.pk, day)
+    # Kassa filter (SPEC §40): ?tur=kurs|kitob|savdo|...; anything else shows every line.
+    current = next((c for c in report["categories"] if c["slug"] == request.GET.get("tur")), None)
+    entries = [e for e in report["entries"] if current is None or e["category"] == current["code"]]
     if request.GET.get("excel"):
         headers = [
             _("Time"),
             _("Receipt"),
             _("Student"),
+            _("Kassa section"),
             _("Type"),
             _("Payment method"),
             _("Amount"),
@@ -766,34 +770,22 @@ def cash_report(request):
         ]
         data = [
             [
-                timezone.localtime(p.created_at).strftime("%H:%M"),
-                p.receipt_number,
-                p.student.full_name,
-                p.get_kind_display(),
-                p.method.name,
-                p.signed_amount,
-                p.received_by.full_name,
+                timezone.localtime(e["at"]).strftime("%H:%M"),
+                e["receipt"],
+                e["title"],
+                str(e["label"]),
+                str(e["kind_label"] or ""),
+                e["method"],
+                e["signed"],
+                e["by"],
             ]
-            for p in report["rows"]
+            for e in entries
         ]
-        labels = {src["code"]: src["label"] for src in report["sources"]}
-        methods = {m["method"].pk: m["method"].name for m in report["methods"]}
-        data += [
-            [
-                timezone.localtime(line.at).strftime("%H:%M"),
-                "",
-                line.description,
-                " · ".join(str(x) for x in (labels.get(line.source, ""), line.kind_label) if x),
-                methods.get(line.method_id, ""),
-                line.signed_amount,
-                line.by_name,
-            ]
-            for line in report["extra_lines"]
-        ]
-        kinds = ["text", "text", "text", "text", "text", "money", "text"]
-        totals = [_("Total"), "", "", "", "", report["total_net"], ""]
+        kinds = ["text", "text", "text", "text", "text", "text", "money", "text"]
+        totals = [_("Total"), "", "", "", "", "", sum(e["signed"] for e in entries), ""]
+        suffix = f"-{current['slug']}" if current else ""
         return excel.response(
-            f"kassa-{branch.receipt_prefix}-{day:%Y%m%d}",
+            f"kassa-{branch.receipt_prefix}-{day:%Y%m%d}{suffix}",
             excel.workbook(_("Cash report"), headers, data, kinds, totals),
         )
     closed = (
@@ -815,6 +807,8 @@ def cash_report(request):
             "branches": branches,
             "day": day,
             "report": report,
+            "entries": entries,
+            "current": current,
             "totals": listing.totals(len(report["rows"]), amount=report["total_net"]),
             "closed": closed,
             "prev": day - dt.timedelta(days=1),

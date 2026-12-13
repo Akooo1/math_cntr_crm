@@ -48,7 +48,13 @@ def _cash_days(since, until):
 
 register_cash_source(
     CashSource(
-        code="expenses", label=_("Expenses"), lines=_cash_lines, active_days=_cash_days, order=20
+        code="expenses",
+        label=_("Expenses"),
+        lines=_cash_lines,
+        active_days=_cash_days,
+        order=20,
+        slug="xarajat",
+        tone="rose",
     )
 )
 

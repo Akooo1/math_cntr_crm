@@ -198,7 +198,7 @@ def _describe(sale: Sale) -> str:
 def cash_lines(branch_id: int, day: dt.date) -> list:
     from django.urls import reverse
 
-    from apps.billing.services.cash import CashLine
+    from apps.billing.services.cash import BOOKS, CashLine
 
     lines = []
     paid = (
@@ -217,6 +217,8 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 by_name=s.sold_by.full_name,
                 description=_describe(s),
                 url=reverse("store:sale", args=[s.pk]),
+                # A book given to a student and paid on the spot is a book payment (SPEC §40).
+                category=BOOKS if s.student_id else "",
             )
         )
     for r in SaleReversal.objects.filter(
@@ -233,6 +235,7 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 description=_describe(r.sale),
                 kind_label=_("Cancelled"),
                 url=reverse("store:sale", args=[r.sale_id]),
+                category=BOOKS if r.sale.student_id else "",
             )
         )
     return lines

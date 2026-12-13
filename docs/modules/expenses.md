@@ -20,6 +20,7 @@ check `is_day_closed`. Both audited (`expenses.expense.create` / `.reverse`).
 ## Integration
 
 - Kassa: `register_cash_source("expenses")`: an expense is cash out, its reversal cash in.
+  Its Kassa section (SPEC §40) is "Xarajatlar", `?tur=xarajat`, rose.
 - Profit report `filial-foydasi` (`core.reports`, Excel for free): reads billing payments,
   store's stock report (desk sales and purchase cost), salaries (lines, fixed lines,
   adjustments; draft for the open month) and expenses.

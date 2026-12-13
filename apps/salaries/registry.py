@@ -129,6 +129,8 @@ def _register_cash_source():
             lines=_cash_lines,
             active_days=_cash_days,
             order=25,
+            slug="maosh",
+            tone="slate",
         )
     )
 

@@ -38,6 +38,9 @@ Kassa extension point), `students`, `settings` and `core`. Nothing imports it ex
 ## Kassa extension point (in billing, SPEC 17.4)
 `billing.services.cash.register_cash_source(CashSource(code, label, lines, active_days))`.
 `lines(branch_id, day)` returns `CashLine`s (method, in/out, amount, time, who, text, link).
+Kassa sections (SPEC §40): the store's source is "Savdo" (`slug="savdo"`, `tone="sky"`); a
+sale with a student (a book given with "Hozir to'lash") and its reversal are tagged
+`category=BOOKS` and show as "Kitob to'lovlari".
 `day_report()` adds them to the per-method totals and to a per-source breakdown
 (`report["sources"]`, `report["extra_lines"]`); `close_day()` stores the breakdown in the
 snapshot; the Kassa page and its Excel list the lines; `unclosed_days()` also flags days that

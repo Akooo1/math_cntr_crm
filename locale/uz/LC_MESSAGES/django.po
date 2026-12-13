@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:15+0500\n"
+"POT-Creation-Date: 2026-12-13 12:11+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -968,6 +968,12 @@ msgstr ""
 msgid "Students' payments"
 msgstr "O'quvchilar to'lovlari"
 
+msgid "Course payments"
+msgstr "Kurs to'lovlari"
+
+msgid "Book payments"
+msgstr "Kitob to'lovlari"
+
 msgid "A future day can't be closed."
 msgstr "Kelajakdagi kunni yopib bo'lmaydi."
 
@@ -1249,6 +1255,18 @@ msgstr "Kunni yopish"
 msgid "Transactions"
 msgstr "Operatsiyalar"
 
+msgid "Kassa sections"
+msgstr "Kassa bo'limlari"
+
+msgid "Total"
+msgstr "Jami"
+
+msgid "part of the receipt"
+msgstr "chekning bir qismi"
+
+msgid "Nothing in this section on this day."
+msgstr "Bu kuni bu bo'limda hech narsa yo'q."
+
 msgid "No payments on this day."
 msgstr "Bu kuni to'lov yo'q."
 
@@ -1290,9 +1308,6 @@ msgstr "Kechikish (kun)"
 
 msgid "Last payment"
 msgstr "Oxirgi to'lov"
-
-msgid "Total"
-msgstr "Jami"
 
 msgid "Confirm the discount"
 msgstr "Chegirmani tasdiqlash"
@@ -1671,6 +1686,9 @@ msgstr "Eng eski to'lov muddati"
 
 msgid "Time"
 msgstr "Vaqt"
+
+msgid "Kassa section"
+msgstr "Kassa bo'limi"
 
 msgid "The day is open again. Close it when the corrections are done."
 msgstr "Kun qayta ochildi. Tuzatishlar tugagach, uni yana yoping."

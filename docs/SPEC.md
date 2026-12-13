@@ -1168,6 +1168,7 @@ def lock_day(branch_id: int, day: date) -> None:   # pg_advisory_xact_lock(branc
 - `day_report()` adds every source's lines to the per-method in/out/net/count. The result gains a `sources` breakdown: "O'quvchi to'lovlari" plus one entry per registered source, each with in/out/net.
 - The Kassa page shows the source lines in their own list under the payments. The Excel export gets them too.
 - `snapshot()` stores the breakdown in `billing_cash_day_close.totals` (jsonb; old closes keep their old shape).
+- Sections and colours of the Kassa list: §40.
 - `close_day()` and every cash write take `lock_day(branch, day)` first: payment, reversal, refund and the store's paid sale and reversal.
   - **This also closes a race that exists today.** The insert trigger only sees committed closes, so a payment committed while a close is being computed can land on a closed day without being in its snapshot. I haven't reproduced it, but nothing in the code prevents it.
 - `payments.is_closed` is re-exported from `billing.selectors` for the store's service check.
@@ -2039,4 +2040,29 @@ of §4.5 ("moving a student to another branch"), finally built.
 - After the change the new branch's staff own the card (see it, edit it); the old branch still
   sees the student while they have or had a group there (§38).
 - No data-model change.
+
+## 40. Kassa sections (owner's request)
+
+Owner's request (13.12.2026): on the Kassa page, filter by kind of money (course payments, book
+payments, sales), and in "Hammasi" show every operation in its own colour.
+
+- The Kassa page's "Operatsiyalar" list is one list of the day in time order. Chips above it:
+  **Hammasi**, **Kurs to'lovlari** (violet), **Kitob to'lovlari** (amber), **Savdo** (lime),
+  then every other cash source (Xarajatlar rose, Maoshlar grey). `?tur=kurs|kitob|savdo|
+  xarajat|maosh`. Each row has a stripe in its colour; in "Hammasi" also a badge with its name.
+  A chosen section shows its Kirim / Chiqim / Jami. The Excel export follows the chip and has
+  a "Kassa bo'limi" column.
+- What is a book payment:
+  - a student's payment, by what it paid: a charge with no group added by hand or for a book
+    (§35, "Keyin to'lash"). For a cancelled payment (no allocation left) its parts tell:
+    "Kitoblar va boshqa hisoblar" = book.
+  - a book given with "Hozir to'lash" (a store sale with a student) and its cancellation.
+- Everything else a student pays (monthly fees, installments, opening balances, Avans) and
+  every refund is a course payment. A payment that paid both is two rows with one receipt
+  ("chekning bir qismi"). A storno sits in the section of the payment it cancels.
+- Counter sales (Savdo screen, no student) stay "Savdo", books included.
+- Display only: the totals at the top, Kunni yopish and its snapshot don't change. The sections
+  add up to "Kassadagi pul". No data-model change.
+- Hook: `CashLine.category` (a line's section; empty = its source), `CashSource.slug` and
+  `CashSource.tone` (one of `billing.services.cash.TONES`).
 

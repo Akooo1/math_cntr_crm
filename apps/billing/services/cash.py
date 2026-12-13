@@ -6,13 +6,22 @@ from collections.abc import Callable
 
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.core import audit, dates
 from apps.core.permissions import ensure_branch_access, require_perm
 
-from ..models import CashDayClose, CashDayReopen, Payment, PaymentMethod
+from ..models import (
+    Allocation,
+    CashDayClose,
+    CashDayReopen,
+    Charge,
+    Payment,
+    PaymentMethod,
+    PaymentPart,
+)
 
 # --- Extension point: other modules' money in the cash report (SPEC 17.4) ----------------
 
@@ -30,6 +39,9 @@ class CashLine:
     description: str  # already translated
     kind_label: str = ""  # e.g. "Bekor qilish"; empty for a plain sale
     url: str = ""
+    # The Kassa filter this line belongs to (SPEC §40): BOOKS for a book a student paid for on
+    # the spot; empty means the source's own code.
+    category: str = ""
 
     @property
     def signed_amount(self) -> int:
@@ -44,9 +56,47 @@ class CashSource:
     # (since, until) -> {(branch_id, day)} with lines, so unclosed days are flagged too
     active_days: Callable[[dt.date, dt.date], set] | None = None
     order: int = 100
+    slug: str = ""  # the Kassa filter's ?tur= value (Uzbek); empty means the code
+    tone: str = "slate"  # the filter's colour, one of TONES
 
 
 PAYMENTS_SOURCE = "payments"
+
+# Kassa filters (SPEC §40). Students' payments split into money for courses and money for
+# books and other extra charges; every other cash source is a filter of its own.
+COURSE = "course"
+BOOKS = "books"
+
+# Colour of each filter: the row's stripe, its badge and the chip's dot. Literal class names,
+# so Tailwind sees them; scales from the theme only (tests/test_ui_tokens.py).
+TONES = {
+    "violet": {
+        "bar": "border-l-violet-500",
+        "badge": "bg-violet-100 text-violet-800",
+        "dot": "bg-violet-500",
+    },
+    "amber": {
+        "bar": "border-l-amber-500",
+        "badge": "bg-amber-100 text-amber-800",
+        "dot": "bg-amber-500",
+    },
+    "sky": {"bar": "border-l-sky-500", "badge": "bg-sky-100 text-sky-800", "dot": "bg-sky-500"},
+    "rose": {
+        "bar": "border-l-rose-500",
+        "badge": "bg-rose-100 text-rose-800",
+        "dot": "bg-rose-500",
+    },
+    "emerald": {
+        "bar": "border-l-emerald-500",
+        "badge": "bg-emerald-100 text-emerald-800",
+        "dot": "bg-emerald-500",
+    },
+    "slate": {
+        "bar": "border-l-slate-400",
+        "badge": "bg-slate-100 text-slate-700",
+        "dot": "bg-slate-400",
+    },
+}
 _sources: dict[str, CashSource] = {}
 
 
@@ -111,6 +161,8 @@ def day_report(branch_id: int, day: dt.date) -> dict:
                 b[line.direction] += line.amount
             _add_by(bucket, line.direction, source.code, source.label, line.amount)
     extra.sort(key=lambda line: line.at)
+    shown = [p for p in rows if p.method_id in methods]
+    entries = _entries(shown, extra, {pk: b["method"].name for pk, b in methods.items()})
     lines = [
         dict(
             b,
@@ -122,8 +174,10 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         if b["count"] or b["method"].is_active
     ]
     return {
-        "rows": [p for p in rows if p.method_id in methods],
+        "rows": shown,
         "extra_lines": extra,
+        "entries": entries,
+        "categories": _categories(entries),
         "sources": [dict(b, net=b["in"] - b["out"]) for b in sources.values()],
         "has_sources": bool(_sources),
         "methods": lines,
@@ -132,6 +186,127 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         "total_net": sum(b["net"] for b in lines),
         "count": sum(b["count"] for b in lines),
     }
+
+
+def categories() -> list[dict]:
+    """The Kassa filters in order (SPEC §40): course and book payments, then each cash source."""
+    out = [
+        {
+            "code": COURSE,
+            "slug": "kurs",
+            "label": gettext_lazy("Course payments"),
+            "tone": "violet",
+        },
+        {"code": BOOKS, "slug": "kitob", "label": gettext_lazy("Book payments"), "tone": "amber"},
+    ]
+    out += [
+        {"code": s.code, "slug": s.slug or s.code, "label": s.label, "tone": s.tone}
+        for s in cash_sources()
+    ]
+    for c in out:
+        c["colors"] = TONES.get(c["tone"], TONES["slate"])
+    return out
+
+
+def _book_share(payments: list[Payment]) -> dict[int, int]:
+    """{payment id: so'm of it that went to books and other extra charges}. A payment that
+    still counts pays what its allocation says (charges with no group that were added by hand
+    or for a book); a cancelled one has no allocation left, so its parts tell (SPEC §40)."""
+    ids = {p.pk for p in payments}
+    if not ids:
+        return {}
+    share = dict.fromkeys(ids, 0)
+    allocated = set()
+    for pid, amount, group_id, kind in Allocation.objects.filter(payment_id__in=ids).values_list(
+        "payment_id", "amount", "charge__group_id", "charge__kind"
+    ):
+        allocated.add(pid)
+        if group_id is None and kind == Charge.Kind.MANUAL:
+            share[pid] += amount
+    for pid, amount in PaymentPart.objects.filter(
+        payment_id__in=ids - allocated, no_group=True
+    ).values_list("payment_id", "amount"):
+        share[pid] += amount
+    return share
+
+
+def _entries(payments: list[Payment], extra: list[CashLine], method_names: dict) -> list[dict]:
+    """Every line of the day in time order, each with its Kassa filter (SPEC §40). A payment
+    that paid both a course and a book is two lines with the same receipt."""
+    bases = {p.reverses if p.kind == Payment.Kind.REVERSAL else p for p in payments}
+    bases.discard(None)
+    books = _book_share([b for b in bases if b.kind == Payment.Kind.PAYMENT])
+    out = []
+    for p in payments:
+        direction = "in" if p.kind == Payment.Kind.PAYMENT else "out"
+        base = p.reverses if p.kind == Payment.Kind.REVERSAL else p
+        book = min(books.get(base.pk, 0), p.amount) if base else 0
+        pieces = [(COURSE, p.amount - book), (BOOKS, book)]
+        pieces = [(c, a) for c, a in pieces if a > 0]
+        details = [p.receipt_number, method_names.get(p.method_id, ""), p.received_by.full_name]
+        if p.kind != Payment.Kind.PAYMENT:
+            details.append(str(p.get_kind_display()))
+        for code, amount in pieces:
+            out.append(
+                {
+                    "category": code,
+                    "at": p.created_at,
+                    "title": p.student.full_name,
+                    "details": " · ".join(d for d in details if d),
+                    "receipt": p.receipt_number,
+                    "method": method_names.get(p.method_id, ""),
+                    "by": p.received_by.full_name,
+                    "kind_label": "" if p.kind == Payment.Kind.PAYMENT else p.get_kind_display(),
+                    "direction": direction,
+                    "amount": amount,
+                    "signed": amount if direction == "in" else -amount,
+                    "split": len(pieces) > 1,
+                    "url": reverse("billing:payment", args=[p.pk]),
+                }
+            )
+    for line in extra:
+        details = [method_names.get(line.method_id, ""), line.by_name, str(line.kind_label)]
+        out.append(
+            {
+                "category": line.category or line.source,
+                "at": line.at,
+                "title": line.description,
+                "details": " · ".join(d for d in details if d),
+                "receipt": "",
+                "method": method_names.get(line.method_id, ""),
+                "by": line.by_name,
+                "kind_label": line.kind_label,
+                "direction": line.direction,
+                "amount": line.amount,
+                "signed": line.signed_amount,
+                "split": False,
+                "url": line.url,
+            }
+        )
+    out.sort(key=lambda e: e["at"])
+    return out
+
+
+def _categories(entries: list[dict]) -> list[dict]:
+    """The filters with each one's money in, out and net for the day."""
+    cats = categories()
+    by_code = {c["code"]: dict(c, **{"in": 0, "out": 0, "count": 0}) for c in cats}
+    for e in entries:
+        c = by_code.get(e["category"])
+        if c is None:  # a line tagged with a filter nobody registered: show it as its own
+            meta = {"code": e["category"], "slug": e["category"], "label": e["category"]}
+            c = by_code[e["category"]] = dict(meta, tone="slate", colors=TONES["slate"])
+            c.update({"in": 0, "out": 0, "count": 0})
+        c[e["direction"]] += e["amount"]
+        c["count"] += 1
+    for c in by_code.values():
+        c["net"] = c["in"] - c["out"]
+    colors = {c["code"]: c["colors"] for c in by_code.values()}
+    labels = {c["code"]: c["label"] for c in by_code.values()}
+    for e in entries:
+        e["colors"] = colors[e["category"]]
+        e["label"] = labels[e["category"]]
+    return list(by_code.values())
 
 
 def _add_by(bucket: dict, direction: str, code: str, label, amount: int) -> None:

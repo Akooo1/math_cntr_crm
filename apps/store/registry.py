@@ -100,7 +100,14 @@ def _cash_days(since, until):
 
 
 register_cash_source(
-    CashSource(code="store", label=_("Sales"), lines=_cash_lines, active_days=_cash_days)
+    CashSource(
+        code="store",
+        label=_("Sales"),
+        lines=_cash_lines,
+        active_days=_cash_days,
+        slug="savdo",
+        tone="sky",
+    )
 )
 
 
