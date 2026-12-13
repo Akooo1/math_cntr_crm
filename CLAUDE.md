@@ -315,7 +315,10 @@ Add new terms here before using them in the UI.
   (`static/img/sky.webp`, made by `scripts/make_sky.py`) and liquid-glass panels. Text must
   never sit on the bare picture: anything new that puts text straight on the page (outside a
   `.card`) needs a glass background in the "Sky theme" block of `assets/app.css`. The contrast
-  test checks the Sky theme too (white glass over the picture's darkest pixel).
+  test checks the Sky theme too (white glass over the picture's darkest pixel). Bars and
+  buttons use the clearer `--glass-clear` (SPEC §41) with `--color-muted` set to
+  `--sky-clear-muted`; `static/js/glass.js` bends panel rims in Chromium. Never put a
+  `backdrop-filter` on an element that contains a `position: fixed` one (it traps it).
 - **Components** (CSS classes): `btn-primary | btn-secondary | btn-ghost | btn-danger |
   btn-danger-soft | btn-success` (+ `btn-icon` for square icon buttons; all ≥ 44 px), `input`,
   `label`, `check`, `card`, `badge`, `chip` / `chip-row` (filters; mark the active one with

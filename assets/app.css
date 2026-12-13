@@ -674,6 +674,15 @@ html.is-entering .bar-grow { transform-origin: bottom; animation: grow 520ms cub
   --glass-strong: rgb(255 255 255 / 0.93);
   --glass-edge: rgb(255 255 255 / 0.8);
   --glass-blur: blur(18px) saturate(170%);
+  /* Clearer glass for the bars and buttons (SPEC §41): 60% white, with a darker grey for
+     secondary text on it. tests/test_ui_tokens.py checks both over --sky-darkest. */
+  --sky-clear-alpha: 0.6;
+  --sky-clear-muted: #404040;
+  --glass-clear: rgb(255 255 255 / 0.6);
+  --glass-clear-edge: rgb(255 255 255 / 0.75);
+  --glass-clear-blur: blur(14px) saturate(170%);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 8px 24px -12px rgb(8 40 120 / 0.35);
   --elev-1: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.25),
     0 10px 30px -10px rgb(8 40 120 / 0.35);
   --elev-pop: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 24px 48px -16px rgb(8 40 120 / 0.45);
@@ -702,10 +711,54 @@ html.is-entering .bar-grow { transform-origin: bottom; animation: grow 520ms cub
 :root[data-skin="sky"] .pager { padding: 0.5rem 0.75rem; border: 1px solid var(--glass-edge); border-radius: 9999px; background-color: var(--glass); }
 /* Filter chips and segmented switches often sit right on the page: give them glass too. */
 :root[data-skin="sky"] :is(.chip:not(.chip-on, [aria-current="page"], [aria-pressed="true"]), .seg) { background-color: var(--glass); border-color: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* Phones: the page's main button floats above the tab bar (position: fixed) from inside the
+   title plate, and a backdrop-filter would pin it to the plate instead (under the top bar). */
+@media (max-width: 767.98px) {
+  :root[data-skin="sky"] .page-header {
+    background-color: var(--glass-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Clearer glass (SPEC §41, owner's request): the sidebar, the top bar (wide screens; on phones
+   it has no blur, so it stays solid), the search pill, round icon buttons, filter chips,
+   switches, secondary buttons and the pager are 60% white with a bright rim, so the sky shows
+   through them. Cards keep the heavier glass, which long text needs. */
+:root[data-skin="sky"] :is(.rail, .search-pill, .icon-dot, .seg, .btn-secondary, .pager, .chip:not(.chip-on, [aria-current="page"], [aria-pressed="true"])) {
+  --color-muted: var(--sky-clear-muted);
+  background-color: var(--glass-clear);
+  border-color: var(--glass-clear-edge);
+  box-shadow: var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-clear-blur);
+  backdrop-filter: var(--glass-clear-blur);
+}
+@media (min-width: 768px) {
+  :root[data-skin="sky"] .topbar {
+    --color-muted: var(--sky-clear-muted);
+    background-color: var(--glass-clear);
+    border-bottom-color: var(--glass-clear-edge);
+    -webkit-backdrop-filter: var(--glass-clear-blur);
+    backdrop-filter: var(--glass-clear-blur);
+  }
+}
+/* Liquid glass (SPEC §41, after github.com/bilalgursen/liquid-glass, MIT): where the browser
+   can bend the backdrop (static/js/glass.js sets data-glass="bend"), each panel's rim pulls
+   the sky towards its centre. Cards then take GlassCard's light 3 px frost, 1.5 times as
+   saturated, and its soft two-layer shadow; the clear bars keep enough frost to read on. */
+:root[data-skin="sky"][data-glass="bend"] :is(.card, .page-header, .menu, .palette, .form-actions) {
+  --glass-blur: var(--glass-bend,) blur(3px) saturate(150%);
+}
+:root[data-skin="sky"][data-glass="bend"] :is(.rail, .topbar, .search-pill, .icon-dot, .seg, .btn-secondary, .pager, .chip) {
+  --glass-clear-blur: var(--glass-bend,) blur(8px) saturate(170%);
+}
+:root[data-skin="sky"][data-glass="bend"] .topbar { --glass-clear-blur: var(--glass-bend,) blur(16px) saturate(170%); }
+:root[data-skin="sky"][data-glass="bend"] .card {
+  box-shadow: 0 16.5px 36px rgb(0 0 0 / 0.08), 0 26.4px 55.9px rgb(0 0 0 / 0.08);
+}
 /* No glass for people who asked their system for less transparency, or without blur. */
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.94); --glass-strong: #ffffff; }
+  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.94); --glass-strong: #ffffff; --glass-clear: rgb(255 255 255 / 0.94); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.92); --glass-strong: #ffffff; }
+  :root[data-skin="sky"] { --glass: rgb(255 255 255 / 0.92); --glass-strong: #ffffff; --glass-clear: rgb(255 255 255 / 0.92); }
 }

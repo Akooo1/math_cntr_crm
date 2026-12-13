@@ -2066,3 +2066,26 @@ payments, sales), and in "Hammasi" show every operation in its own colour.
 - Hook: `CashLine.category` (a line's section; empty = its source), `CashSource.slug` and
   `CashSource.tone` (one of `billing.services.cash.TONES`).
 
+## 41. Clearer liquid glass in the Osmon theme (owner's request)
+
+Owner's request (13.12.2026): the glass of github.com/bilalgursen/liquid-glass for the platform.
+That library is React + WebGL2 and can't run in this app (Django templates, no React), so its
+look is carried over in CSS and one small script. Only the Osmon theme (§37) changes.
+
+- **Clearer bars and buttons**: the sidebar, the top bar (wide screens), the search pill,
+  round icon buttons, filter chips, switches, secondary buttons and the pager are 60% white
+  glass with a bright rim, so the sky shows through. Their secondary text turns a darker
+  grey (`--sky-clear-muted`) so it stays readable: `tests/test_ui_tokens.py` checks it and
+  the ink at 4.5:1 over the darkest sky pixel. Cards keep the 86% glass (long text).
+- **Bending rim** (`static/js/glass.js`): in Chromium browsers (Chrome, Edge, Android,
+  Yandex) each glass panel's rim bends the sky towards its centre, as the library's
+  GlassCard; cards then take its light 3 px frost and soft shadow. Safari and Firefox keep
+  plain frosted glass. The script is a port of the library's `refractionMap.ts` (MIT; the
+  licence is in `static/js/glass.LICENSE.txt`). It runs only in the Osmon theme and not for
+  people who asked their system for less transparency.
+- Fixed with it: on phones in Osmon, the page's main button ("Yangi", "To'lov qabul
+  qilish"…) was pinned under the top bar, because the blurred title plate trapped it. On
+  phones the title plate is now solid glass without blur, and the button floats above the
+  tab bar again.
+- No data-model change.
+

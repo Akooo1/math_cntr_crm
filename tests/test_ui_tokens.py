@@ -42,6 +42,26 @@ def _sky() -> dict[str, str]:
 
 
 SKY = _sky()
+
+
+def test_sky_clear_bars_stay_readable():
+    """Clearer glass on the bars and buttons (SPEC §41): --sky-clear-alpha white over the
+    darkest sky pixel. Their text is the theme's ink and, for secondary text, --sky-clear-muted
+    (the bars set --color-muted to it); both must meet AA there."""
+    m = re.search(r':root\[data-skin="sky"\]\s*\{(.*?)\n\}', CSS, re.S)
+    block = m.group(1)
+    darkest = re.search(r"--sky-darkest:\s*(#[0-9a-fA-F]{6})", block).group(1)
+    alpha = float(re.search(r"--sky-clear-alpha:\s*([\d.]+)", block).group(1))
+    used = float(re.search(r"--glass-clear:\s*rgb\(255 255 255 / ([\d.]+)\)", block).group(1))
+    assert used >= alpha, "the clear glass in use is more transparent than the one checked"
+    muted = re.search(r"--sky-clear-muted:\s*(#[0-9a-fA-F]{6})", block).group(1)
+    rgb = [int(darkest[i : i + 2], 16) for i in (1, 3, 5)]
+    glass = "#" + "".join(f"{round(255 * alpha + c * (1 - alpha)):02x}" for c in rgb)
+    assert contrast(LIGHT["fg"], glass) >= 4.5
+    assert contrast(muted, glass) >= 4.5
+    assert "--color-muted: var(--sky-clear-muted)" in CSS
+
+
 THEMES = {"light": LIGHT, "dark": DARK, "sky": SKY}
 
 

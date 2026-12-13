@@ -11,7 +11,8 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
 - Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: SPEC §40 (Kassa sections:
-  course / book / sales filters, a colour per kind; no database change).
+  course / book / sales filters, a colour per kind; no database change) and SPEC §41
+  (clearer liquid glass in Osmon, and the phones' main button no longer hidden in Osmon).
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.
