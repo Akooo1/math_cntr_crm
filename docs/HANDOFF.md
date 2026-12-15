@@ -3,10 +3,10 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (13.12.2026)
+## State (15.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
-  REAL data). `main` = SPEC §1–§41; §40–§41 released 13.12.2026 (no database change).
+  REAL data). `main` = SPEC §1–§41; §40–§41 released 13.12.2026, the §40 Kassa totals fix 15.12.2026 (no database change).
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
