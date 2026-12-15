@@ -147,7 +147,6 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         for b in (bucket, sources[PAYMENTS_SOURCE]):
             b["count"] += 1
             b[direction] += p.amount
-        _add_by(bucket, direction, PAYMENTS_SOURCE, sources[PAYMENTS_SOURCE]["label"], p.amount)
     extra = []
     for source in cash_sources():
         sources[source.code] = _bucket(source.code, source.label)
@@ -159,10 +158,15 @@ def day_report(branch_id: int, day: dt.date) -> dict:
             for b in (bucket, sources[source.code]):
                 b["count"] += 1
                 b[line.direction] += line.amount
-            _add_by(bucket, line.direction, source.code, source.label, line.amount)
     extra.sort(key=lambda line: line.at)
     shown = [p for p in rows if p.method_id in methods]
     entries = _entries(shown, extra, {pk: b["method"].name for pk, b in methods.items()})
+    categories = _categories(entries)
+    # Per method, what came in / went out through each Kassa section (SPEC §40): the same
+    # sections as the filter, so a book is never counted as a course payment or a sale.
+    order = {c["code"]: i for i, c in enumerate(categories)}
+    for e in sorted(entries, key=lambda e: order[e["category"]]):
+        _add_by(methods[e["method_id"]], e["direction"], e["category"], e["label"], e["amount"])
     lines = [
         dict(
             b,
@@ -177,9 +181,8 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         "rows": shown,
         "extra_lines": extra,
         "entries": entries,
-        "categories": _categories(entries),
+        "categories": categories,
         "sources": [dict(b, net=b["in"] - b["out"]) for b in sources.values()],
-        "has_sources": bool(_sources),
         "methods": lines,
         "total_in": sum(b["in"] for b in lines),
         "total_out": sum(b["out"] for b in lines),
@@ -255,6 +258,7 @@ def _entries(payments: list[Payment], extra: list[CashLine], method_names: dict)
                     "details": " · ".join(d for d in details if d),
                     "receipt": p.receipt_number,
                     "method": method_names.get(p.method_id, ""),
+                    "method_id": p.method_id,
                     "by": p.received_by.full_name,
                     "kind_label": "" if p.kind == Payment.Kind.PAYMENT else p.get_kind_display(),
                     "direction": direction,
@@ -274,6 +278,7 @@ def _entries(payments: list[Payment], extra: list[CashLine], method_names: dict)
                 "details": " · ".join(d for d in details if d),
                 "receipt": "",
                 "method": method_names.get(line.method_id, ""),
+                "method_id": line.method_id,
                 "by": line.by_name,
                 "kind_label": line.kind_label,
                 "direction": line.direction,
@@ -310,8 +315,8 @@ def _categories(entries: list[dict]) -> list[dict]:
 
 
 def _add_by(bucket: dict, direction: str, code: str, label, amount: int) -> None:
-    """Per method: how much came in / went out through each source (students' payments,
-    sales, expenses, salaries...), so the Kassa can say what each "Chiqim" is."""
+    """Per method: how much came in / went out through each Kassa section (course and book
+    payments, sales, expenses, salaries...), so the Kassa can say what each "Chiqim" is."""
     key = (direction, code)
     old = bucket["by"].get(key, (label, 0))
     bucket["by"][key] = (label, old[1] + amount)

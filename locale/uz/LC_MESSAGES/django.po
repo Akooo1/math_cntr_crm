@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 12:11+0500\n"
+"POT-Creation-Date: 2026-12-15 17:11+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -1226,8 +1226,8 @@ msgstr "Yashirish"
 msgid "Remaining in the Kassa"
 msgstr "Qoldiq"
 
-msgid "By source"
-msgstr "Manbalar bo'yicha"
+msgid "Kassa sections"
+msgstr "Kassa bo'limlari"
 
 #, python-format
 msgid "Closed by %(by)s (%(at)s), reopened by %(who)s (%(when)s): %(reason)s"
@@ -1254,9 +1254,6 @@ msgstr "Kunni yopish"
 
 msgid "Transactions"
 msgstr "Operatsiyalar"
-
-msgid "Kassa sections"
-msgstr "Kassa bo'limlari"
 
 msgid "Total"
 msgstr "Jami"

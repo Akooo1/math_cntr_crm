@@ -2063,6 +2063,10 @@ payments, sales), and in "Hammasi" show every operation in its own colour.
 - Counter sales (Savdo screen, no student) stay "Savdo", books included.
 - Display only: the totals at the top, Kunni yopish and its snapshot don't change. The sections
   add up to "Kassadagi pul". No data-model change.
+- Fixed 15.12.2026 (owner's report: "Savdo" in the totals differed from the "Savdo" filter, and
+  books were still counted as students' payments): the per-method lines ("To'lov usullari
+  bo'yicha ko'rish") and the boxes under the total ("Kassa bo'limlari", which replaced "Manbalar
+  bo'yicha") use the same sections as the filter; each box opens its filter.
 - Hook: `CashLine.category` (a line's section; empty = its source), `CashSource.slug` and
   `CashSource.tone` (one of `billing.services.cash.TONES`).
 

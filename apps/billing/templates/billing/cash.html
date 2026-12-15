@@ -54,17 +54,15 @@
         </div>
       {% endfor %}
     </div>
-    {% if report.has_sources %}
-      <h3 class="mt-4 text-sm font-semibold text-slate-700">{% translate "By source" %}</h3>
-      <ul class="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-        {% for s in report.sources %}
-          <li class="rounded-lg border border-slate-200 p-3">
-            <div class="flex justify-between font-medium"><span>{{ s.label }}</span><span>{{ s.net|som }}</span></div>
-            <div class="mt-1 flex justify-between text-slate-500"><span>{% translate "Cash in" %} {{ s.in|som }}</span><span>{% translate "Cash out" %} {{ s.out|som }}</span></div>
-          </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
+    <h3 class="mt-4 text-sm font-semibold text-slate-700">{% translate "Kassa sections" %}</h3>
+    <ul class="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+      {% for c in report.categories %}
+        <li><a href="?filial={{ branch.pk }}&sana={{ day|sana }}&tur={{ c.slug }}#operatsiyalar" class="block rounded-lg border border-slate-200 border-l-4 {{ c.colors.bar }} p-3 hover:bg-surface-2">
+          <span class="flex justify-between font-medium"><span>{{ c.label }}</span><span class="tabular-nums">{{ c.net|som }}</span></span>
+          <span class="mt-1 flex justify-between text-slate-500"><span>{% translate "Cash in" %} {{ c.in|som }}</span><span>{% translate "Cash out" %} {{ c.out|som }}</span></span>
+        </a></li>
+      {% endfor %}
+    </ul>
     {% for c in reopens %}
       <p class="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">{% blocktranslate with by=c.closed_by.full_name at=c.closed_at|sana_vaqt who=c.reopen.reopened_by.full_name when=c.reopen.reopened_at|sana_vaqt reason=c.reopen.reason %}Closed by {{ by }} ({{ at }}), reopened by {{ who }} ({{ when }}): {{ reason }}{% endblocktranslate %}</p>
     {% endfor %}
@@ -84,7 +82,7 @@
     {% endif %}
   </section>
 
-  <section class="card mt-4 p-5">
+  <section class="card mt-4 p-5" id="operatsiyalar">
     <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">{% translate "Transactions" %} <span class="count-pill ml-1 align-middle">{{ entries|length }}</span></h2>
       <a class="btn-ghost" href="?filial={{ branch.pk }}&sana={{ day|sana }}{% if current %}&tur={{ current.slug }}{% endif %}&excel=1">{% icon "download" "w-4 h-4" %}<span class="hidden sm:inline">{% translate "Export to Excel" %}</span><span class="sr-only sm:hidden">{% translate "Export to Excel" %}</span></a></div>
     <nav class="chip-row mt-3" aria-label="{% translate 'Kassa sections' %}">

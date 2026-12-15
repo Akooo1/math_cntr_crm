@@ -58,6 +58,26 @@ class TestSections:
         assert sum(e["signed"] for e in report["entries"]) == report["total_net"] == 226_000
         assert [e["at"] for e in report["entries"]] == sorted(e["at"] for e in report["entries"])
 
+    def test_every_breakdown_agrees_with_the_filter(self, day, student):
+        """Owner's report (15.12.2026): "Savdo" in the totals differed from the "Savdo"
+        filter, and books were still counted as students' payments. The per-method lines and
+        the section boxes now come from the same sections as the filter."""
+        report = billing.cash.day_report(student.branch_id, TODAY)
+        labels = {c["code"]: str(c["label"]) for c in report["categories"]}
+        by_method = {}
+        for m in report["methods"]:
+            for label, amount in m["in_by"]:
+                by_method[str(label)] = by_method.get(str(label), 0) + amount
+        assert by_method == {
+            labels["course"]: 100_000,
+            labels["books"]: 120_000,
+            labels["store"]: 6_000,
+        }
+        for c in report["categories"]:
+            lines = [e for e in report["entries"] if e["category"] == c["code"]]
+            assert c["net"] == sum(e["signed"] for e in lines), c["code"]
+        assert sum(c["net"] for c in report["categories"]) == report["total_net"]
+
     def test_a_payment_for_both_is_two_lines_with_one_receipt(
         self, shop, admin_a, student, group, cash
     ):
@@ -106,6 +126,12 @@ class TestScreen:
         assert len(entries) == 2 and {e["category"] for e in entries} == {"books"}
         assert response.context["current"]["net"] == 120_000
         assert "0,5 L suv" not in response.content.decode()
+
+    def test_section_boxes_link_to_their_filter(self, client, admin_a, day, student):
+        client.force_login(admin_a)
+        html = unescape(client.get(self.url(student)).content.decode())
+        assert "&tur=kitob#operatsiyalar" in html and "&tur=savdo#operatsiyalar" in html
+        assert "O'quvchilar to'lovlari" not in html  # books are no longer inside it
 
     def test_unknown_filter_shows_everything(self, client, admin_a, day, student):
         client.force_login(admin_a)
