@@ -211,8 +211,9 @@ class TestCashClose:
         )
         report = services.cash.day_report(branch_a.pk, D(2026, 11, 16))
         by = {m["method"].name: m for m in report["methods"]}
-        assert (by["Naqd"]["in"], by["Naqd"]["out"]) == (1_000_000, 50_000)
-        assert (by["Terminal (karta)"]["in"], by["Terminal (karta)"]["out"]) == (300_000, 300_000)
+        assert (by["Naqd"]["in"], by["Naqd"]["out"]) == (1_000_000, 50_000)  # refund: out
+        # The reversal takes the 300 000 off Kirim (SPEC §43), not onto Chiqim.
+        assert (by["Terminal (karta)"]["in"], by["Terminal (karta)"]["out"]) == (0, 0)
         assert report["total_net"] == 950_000
 
     def test_only_the_director_closes_the_day(self, admin_a, branch_a, branch_b):

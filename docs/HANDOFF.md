@@ -13,6 +13,8 @@ Rules and conventions live in `CLAUDE.md`; every business decision lives in `doc
 - Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: SPEC §42 (expenses by the
   Direktor only, report "O'qituvchilarning o'quvchilari", teachers' salaries by branch; no
   database change).
+  Also §43: cancellations lower Kirim in the Kassa (owner's report), and a cancelled
+  "oldest debt first" book payment stays a book payment. The owner said to wait with §42.
 - Domain: the owner bought `matematikamarkazi.uz` at ahost; the app goes on
   `crm.matematikamarkazi.uz` (Railway custom domain on `web`, CNAME + TXT at ahost,
   `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` set). Working since 29.11.

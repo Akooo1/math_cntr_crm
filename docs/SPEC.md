@@ -2124,3 +2124,26 @@ Owner's requests (19.12.2026):
 
 No data-model change.
 
+## 43. Cancellations lower Kirim in the Kassa (owner's report)
+
+Owner's report (19.12.2026): a cancelled book (or other) payment was not taken off the day's
+income. "Kassadagi pul" did go down, but the cancellation was listed under "Chiqim" and
+"Kirim" stayed the same.
+
+- A **cancellation** takes its amount off its own side on the day it is made: a cancelled
+  student payment (storno) or a cancelled sale lowers **Kirim**; a cancelled expense or salary
+  payment lowers **Chiqim**. This holds in the totals, each Kassa section (§40) and the
+  per-method lines. "Kassadagi pul" is the same as before.
+- A **refund** (Pul qaytarish) is real money out and stays in Chiqim.
+- The report "To'lov usullari bo'yicha" counts the same way (money in = payments minus
+  cancellations, money out = refunds), so it still matches the Kassa. "Tushum" is unchanged.
+- Which day: the day the cancellation is made (owner's choice). An earlier day stays as it
+  was; it is usually closed already. So a day's Kirim can be negative when it only cancels.
+- Kunni yopish stores the totals as shown, so closes from 19.12.2026 store Kirim / Chiqim this
+  way; earlier closes keep the old meaning.
+- Fixed with it: a book paid "Eng eski qarzdan" (no course chosen) and then cancelled moved
+  to "Kurs to'lovlari". A cancelled payment has no allocation left, so where it had gone is
+  worked out as if it had not been cancelled (`billing.services.allocation.had_paid`, read
+  only; the allocation cache is unchanged).
+- Hook: `CashLine.cancels` (sources mark their cancellation lines). No data-model change.
+

@@ -3,7 +3,7 @@
 import datetime as dt
 from collections import defaultdict
 
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Case, Count, F, Q, Sum, Value, When
 from django.db.models.functions import TruncMonth
 
 from apps.billing.models import Allocation, ChargeNet, Payment
@@ -36,8 +36,16 @@ def payments(user, branch_id, start=None, end=None):
     return qs
 
 
-SIGNED = Sum("amount", filter=Q(kind="payment"))
-OUT = Sum("amount", filter=~Q(kind="payment"))
+# Money in and out as the Kassa shows it (SPEC §43): a cancelled payment (storno) lowers
+# money in on the day it is cancelled; only refunds are money out. The net is unchanged.
+SIGNED = Sum(
+    Case(
+        When(kind="payment", then=F("amount")),
+        When(kind="reversal", then=-F("amount")),
+        default=Value(0),
+    )
+)
+OUT = Sum("amount", filter=Q(kind="refund"))
 
 
 def collected_total(qs) -> int:

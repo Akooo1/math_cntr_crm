@@ -234,6 +234,7 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 by_name=r.created_by.full_name,
                 description=_describe(r.sale),
                 kind_label=_("Cancelled"),
+                cancels=True,
                 url=reverse("store:sale", args=[r.sale_id]),
                 category=BOOKS if r.sale.student_id else "",
             )

@@ -86,7 +86,8 @@ class TestFinanceReports:
 
     def test_by_method_separates_in_and_out(self, director, ledger):
         rows = {r["method"]: r for r in queries.by_method(director, None, NOV, D(2026, 11, 30))}
-        assert rows["Naqd"]["in"] == 150_000 and rows["Naqd"]["out"] == 50_000
+        # The reversed 50 000 lowers money in (SPEC §43); only refunds are money out.
+        assert rows["Naqd"]["in"] == 100_000 and rows["Naqd"]["out"] == 0
         assert rows["Naqd"]["net"] == 100_000 and rows["Naqd"]["count"] == 3
         assert rows["Terminal (karta)"]["net"] == 200_000
 

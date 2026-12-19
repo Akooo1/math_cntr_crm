@@ -102,14 +102,12 @@ class TestKassa:
         report = billing.cash.day_report(branch_a.pk, TODAY)
         methods = {m["method"].name: m for m in report["methods"]}
         assert (methods["Naqd"]["in"], methods["Naqd"]["out"]) == (106_000, 0)
-        assert (methods["Terminal (karta)"]["in"], methods["Terminal (karta)"]["out"]) == (
-            10_000,
-            10_000,
-        )
+        # The cancelled card sale takes its 10 000 off Kirim (SPEC §43).
+        assert (methods["Terminal (karta)"]["in"], methods["Terminal (karta)"]["out"]) == (0, 0)
         assert report["total_net"] == 106_000
         sources = {s["code"]: s for s in report["sources"]}
         assert sources["payments"]["net"] == 100_000
-        assert (sources["store"]["in"], sources["store"]["out"]) == (16_000, 10_000)
+        assert (sources["store"]["in"], sources["store"]["out"]) == (6_000, 0)
         assert len(report["extra_lines"]) == 3
 
         close = billing.cash.close_day(actor=director, branch=branch_a, day=TODAY)
@@ -198,7 +196,9 @@ class TestReversal:
         services.reverse_sale(actor=director, sale=sale, reason="x")
         tomorrow = TODAY + dt.timedelta(days=1)
         report = billing.cash.day_report(branch_a.pk, tomorrow)
-        assert report["total_out"] == 3_000 and report["total_in"] == 0
+        # SPEC §43: the cancellation lowers that day's Kirim (here below zero).
+        assert report["total_in"] == -3_000 and report["total_out"] == 0
+        assert report["total_net"] == -3_000
 
 
 def _run_together(*jobs):

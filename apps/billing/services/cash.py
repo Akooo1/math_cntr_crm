@@ -22,6 +22,7 @@ from ..models import (
     PaymentMethod,
     PaymentPart,
 )
+from . import allocation
 
 # --- Extension point: other modules' money in the cash report (SPEC 17.4) ----------------
 
@@ -42,6 +43,10 @@ class CashLine:
     # The Kassa filter this line belongs to (SPEC §40): BOOKS for a book a student paid for on
     # the spot; empty means the source's own code.
     category: str = ""
+    # A cancellation of an earlier line (SPEC §43): it takes its amount off the other side
+    # (a cancelled sale lowers Kirim, a cancelled expense lowers Chiqim) instead of adding
+    # to its own. `direction` is still the way the money goes now.
+    cancels: bool = False
 
     @property
     def signed_amount(self) -> int:
@@ -125,6 +130,14 @@ def lock_day(branch_id: int, day: dt.date) -> None:
         )
 
 
+def _side(direction: str, cancels: bool) -> tuple[str, int]:
+    """Where a line counts in Kirim / Chiqim (SPEC §43): normally on its own side; a
+    cancellation takes its amount off the opposite side. The net is the same either way."""
+    if cancels:
+        return ("in" if direction == "out" else "out"), -1
+    return direction, 1
+
+
 def day_report(branch_id: int, day: dt.date) -> dict:
     """Totals per method for the methods counted in the cash report, plus the transactions:
     student payments (`rows`) and the lines of registered cash sources (`extra_lines`)."""
@@ -144,9 +157,10 @@ def day_report(branch_id: int, day: dt.date) -> dict:
         if bucket is None:
             continue
         direction = "in" if p.kind == Payment.Kind.PAYMENT else "out"
+        side, sign = _side(direction, p.kind == Payment.Kind.REVERSAL)
         for b in (bucket, sources[PAYMENTS_SOURCE]):
             b["count"] += 1
-            b[direction] += p.amount
+            b[side] += sign * p.amount
     extra = []
     for source in cash_sources():
         sources[source.code] = _bucket(source.code, source.label)
@@ -155,9 +169,10 @@ def day_report(branch_id: int, day: dt.date) -> dict:
             if bucket is None:
                 continue
             extra.append(line)
+            side, sign = _side(line.direction, line.cancels)
             for b in (bucket, sources[source.code]):
                 b["count"] += 1
-                b[line.direction] += line.amount
+                b[side] += sign * line.amount
     extra.sort(key=lambda line: line.at)
     shown = [p for p in rows if p.method_id in methods]
     entries = _entries(shown, extra, {pk: b["method"].name for pk, b in methods.items()})
@@ -166,7 +181,8 @@ def day_report(branch_id: int, day: dt.date) -> dict:
     # sections as the filter, so a book is never counted as a course payment or a sale.
     order = {c["code"]: i for i, c in enumerate(categories)}
     for e in sorted(entries, key=lambda e: order[e["category"]]):
-        _add_by(methods[e["method_id"]], e["direction"], e["category"], e["label"], e["amount"])
+        side, sign = _side(e["direction"], e["cancels"])
+        _add_by(methods[e["method_id"]], side, e["category"], e["label"], sign * e["amount"])
     lines = [
         dict(
             b,
@@ -212,24 +228,60 @@ def categories() -> list[dict]:
 
 
 def _book_share(payments: list[Payment]) -> dict[int, int]:
-    """{payment id: so'm of it that went to books and other extra charges}. A payment that
-    still counts pays what its allocation says (charges with no group that were added by hand
-    or for a book); a cancelled one has no allocation left, so its parts tell (SPEC §40)."""
+    """{payment id: so'm of it that went to books and other extra charges} (SPEC §40, §43).
+
+    A payment that still counts pays what its allocation says (charges with no group that
+    were added by hand or for a book). A cancelled one has no allocation left: its parts
+    tell ("Kitoblar va boshqa hisoblar"); without parts, where it had gone is worked out as
+    if it had not been cancelled."""
     ids = {p.pk for p in payments}
     if not ids:
         return {}
     share = dict.fromkeys(ids, 0)
-    allocated = set()
-    for pid, amount, group_id, kind in Allocation.objects.filter(payment_id__in=ids).values_list(
-        "payment_id", "amount", "charge__group_id", "charge__kind"
-    ):
-        allocated.add(pid)
+    kinds = {}
+
+    def add(pid, charge_id, amount):
+        group_id, kind = kinds[charge_id]
         if group_id is None and kind == Charge.Kind.MANUAL:
             share[pid] += amount
+
+    allocated = set()
+    for pid, cid, amount, group_id, kind in Allocation.objects.filter(
+        payment_id__in=ids
+    ).values_list("payment_id", "charge_id", "amount", "charge__group_id", "charge__kind"):
+        allocated.add(pid)
+        kinds[cid] = (group_id, kind)
+        add(pid, cid, amount)
+    cancelled = set(
+        Payment.objects.filter(
+            reverses_id__in=ids - allocated,
+            kind=Payment.Kind.REVERSAL,
+            status=Payment.Status.CONFIRMED,
+        ).values_list("reverses_id", flat=True)
+    )
+    with_parts = set(
+        PaymentPart.objects.filter(payment_id__in=cancelled).values_list("payment_id", flat=True)
+    )
     for pid, amount in PaymentPart.objects.filter(
-        payment_id__in=ids - allocated, no_group=True
+        payment_id__in=with_parts, no_group=True
     ).values_list("payment_id", "amount"):
         share[pid] += amount
+    by_student: dict[int, set[int]] = {}
+    for p in payments:
+        if p.pk in cancelled - with_parts:
+            by_student.setdefault(p.student_id, set()).add(p.pk)
+    for student_id, pids in by_student.items():
+        went = allocation.had_paid(student_id, pids)
+        charge_ids = {c for rows in went.values() for c in rows}
+        kinds.update(
+            (c, (g, k))
+            for c, g, k in Charge.objects.filter(pk__in=charge_ids).values_list(
+                "id", "group_id", "kind"
+            )
+        )
+        for pid, rows in went.items():
+            for cid, amount in rows.items():
+                add(pid, cid, amount)
     return share
 
 
@@ -262,6 +314,7 @@ def _entries(payments: list[Payment], extra: list[CashLine], method_names: dict)
                     "by": p.received_by.full_name,
                     "kind_label": "" if p.kind == Payment.Kind.PAYMENT else p.get_kind_display(),
                     "direction": direction,
+                    "cancels": p.kind == Payment.Kind.REVERSAL,
                     "amount": amount,
                     "signed": amount if direction == "in" else -amount,
                     "split": len(pieces) > 1,
@@ -282,6 +335,7 @@ def _entries(payments: list[Payment], extra: list[CashLine], method_names: dict)
                 "by": line.by_name,
                 "kind_label": line.kind_label,
                 "direction": line.direction,
+                "cancels": line.cancels,
                 "amount": line.amount,
                 "signed": line.signed_amount,
                 "split": False,
@@ -302,7 +356,8 @@ def _categories(entries: list[dict]) -> list[dict]:
             meta = {"code": e["category"], "slug": e["category"], "label": e["category"]}
             c = by_code[e["category"]] = dict(meta, tone="slate", colors=TONES["slate"])
             c.update({"in": 0, "out": 0, "count": 0})
-        c[e["direction"]] += e["amount"]
+        side, sign = _side(e["direction"], e["cancels"])
+        c[side] += sign * e["amount"]
         c["count"] += 1
     for c in by_code.values():
         c["net"] = c["in"] - c["out"]

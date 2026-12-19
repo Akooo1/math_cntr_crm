@@ -61,6 +61,7 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 by_name=e.created_by.full_name,
                 description=f"{e.category.name}{': ' + e.note if e.note else ''}",
                 kind_label=_("Cancelled") if cancel else "",
+                cancels=cancel,
                 url=reverse("expenses:detail", args=[e.reverses_id if cancel else e.pk]),
             )
         )

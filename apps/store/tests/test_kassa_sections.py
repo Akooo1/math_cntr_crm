@@ -95,8 +95,69 @@ class TestSections:
     def test_a_cancelled_book_payment_stays_a_book_payment(self, day, director, student):
         billing.payments.reverse_payment(actor=director, payment=day["book"], reason="xato")
         got = sections(billing.cash.day_report(student.branch_id, TODAY))
-        assert got["books"] == (120_000, 60_000, 3)
+        # SPEC §43: the cancellation takes 60 000 off Kirim, not onto Chiqim.
+        assert got["books"] == (60_000, 0, 3)
         assert got["course"] == (100_000, 0, 1)
+
+
+class TestCancellations:
+    """Owner's report (19.12.2026): a cancelled book (or other) payment was not taken off the
+    day's Kirim. Now every cancellation lowers its own side on the day it is made."""
+
+    def test_oldest_debt_first_book_payment_cancelled(self, shop, admin_a, director, student, cash):
+        services.give_book(actor=admin_a, student=student, product=shop["book"], quantity=1)
+        p = pay(admin_a, student, 60_000, cash)  # no course chosen: pays the book
+        billing.payments.reverse_payment(actor=director, payment=p, reason="xato")
+        report = billing.cash.day_report(student.branch_id, TODAY)
+        got = sections(report)
+        assert got["books"] == (0, 0, 2) and got["course"] == (0, 0, 0)
+        assert (report["total_in"], report["total_out"], report["total_net"]) == (0, 0, 0)
+
+    def test_pay_now_book_cancelled(self, shop, admin_a, director, student, cash):
+        sale = services.give_book(
+            actor=admin_a, student=student, product=shop["book"], quantity=1, method=cash
+        )
+        services.reverse_sale(actor=director, sale=sale, reason="qaytardi")
+        report = billing.cash.day_report(student.branch_id, TODAY)
+        assert sections(report)["books"] == (0, 0, 2)
+        assert (report["total_in"], report["total_out"]) == (0, 0)
+
+    def test_counter_sale_cancelled(self, shop, admin_a, director, student, cash):
+        sale = services.sell_items(
+            actor=admin_a, branch=student.branch, lines=[(shop["small"], 2)], method=cash
+        )
+        services.reverse_sale(actor=director, sale=sale, reason="xato")
+        assert sections(billing.cash.day_report(student.branch_id, TODAY))["store"] == (0, 0, 2)
+
+    def test_refund_stays_real_money_out(self, shop, admin_a, director, student, cash):
+        pay(director, student, 50_000, cash)  # no charges: all Avans
+        billing.payments.refund(
+            actor=director, student=student, amount=50_000, method=cash, reason="qaytardi"
+        )
+        report = billing.cash.day_report(student.branch_id, TODAY)
+        assert (report["total_in"], report["total_out"]) == (50_000, 50_000)
+
+    def test_an_earlier_days_payment_cancelled_today(self, shop, admin_a, director, student, cash):
+        """Today loses the money (owner's choice); the earlier day stays as it was."""
+        yesterday = TODAY - dt.timedelta(days=1)
+        p = billing.payments.record_payment(
+            actor=admin_a, student=student, amount=40_000, method=cash, paid_on=yesterday
+        )
+        pay(admin_a, student, 100_000, cash)
+        billing.payments.reverse_payment(actor=director, payment=p, reason="xato")
+        today = billing.cash.day_report(student.branch_id, TODAY)
+        assert (today["total_in"], today["total_out"], today["total_net"]) == (60_000, 0, 60_000)
+        assert billing.cash.day_report(student.branch_id, yesterday)["total_in"] == 40_000
+
+    def test_method_breakdown_follows(self, shop, admin_a, director, student, cash):
+        services.give_book(actor=admin_a, student=student, product=shop["book"], quantity=1)
+        p = pay(admin_a, student, 60_000, cash)
+        pay(admin_a, student, 1_000, cash)
+        billing.payments.reverse_payment(actor=director, payment=p, reason="xato")
+        report = billing.cash.day_report(student.branch_id, TODAY)
+        cash_row = next(m for m in report["methods"] if m["method"].pk == cash.pk)
+        assert (cash_row["in"], cash_row["out"]) == (1_000, 0)
+        assert sum(a for _label, a in cash_row["in_by"]) == 1_000
 
     def test_a_refund_is_course_money_out(self, day, director, student, cash):
         pay(director, student, 5_000_000, cash)  # more than the debt: Avans

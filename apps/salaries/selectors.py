@@ -420,6 +420,7 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 by_name=a.created_by.full_name,
                 description=_("Salary advance: %(name)s") % {"name": a.person.full_name},
                 kind_label=_("Cancelled") if cancel else "",
+                cancels=cancel,
                 url=reverse("salaries:sheet", args=[a.person_id]) + f"?oy={a.month:%m.%Y}",
             )
         )
@@ -438,6 +439,7 @@ def cash_lines(branch_id: int, day: dt.date) -> list:
                 description=_("Salary: %(name)s, %(month)s")
                 % {"name": p.teacher.full_name, "month": f"{p.month.month:%m.%Y}"},
                 kind_label=_("Cancelled") if cancel else "",
+                cancels=cancel,
                 url=reverse("salaries:sheet", args=[p.teacher_id]) + f"?oy={p.month.month:%m.%Y}",
             )
         )

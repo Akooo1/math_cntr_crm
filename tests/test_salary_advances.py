@@ -56,7 +56,7 @@ def test_advance_comes_out_of_the_kassa_and_off_the_salary(
 def test_cancel_puts_the_money_back(paid_staff, director, branch_a, cash):  # noqa: F811
     a = give(director, paid_staff, 500_000, branch_a, cash)
     services.cancel_advance(actor=director, advance=a, reason="xato")
-    assert salaries_out(branch_a) == (500_000, 500_000)
+    assert salaries_out(branch_a) == (0, 0)  # the cancellation lowers Chiqim (SPEC §43)
     assert selectors.sheet(director, paid_staff.pk, NOV).totals.advances == 0
     with pytest.raises(ValidationError):
         services.cancel_advance(actor=director, advance=a, reason="yana")
@@ -73,7 +73,7 @@ def test_month_end_pays_the_rest_from_the_kassa(paid_staff, director, branch_a, 
     with pytest.raises(ValidationError):  # the Kassa needs a branch and method
         services.pay_out(actor=director, teacher=paid_staff, month=NOV, paid_on=TODAY)
     services.cancel_payout(actor=director, payout=payout, reason="xato")
-    assert salaries_out(branch_a) == (3_000_000, 2_000_000)
+    assert salaries_out(branch_a) == (1_000_000, 0)  # payout cancelled: off Chiqim (§43)
 
 
 def test_advances_above_a_lowered_total_carry_into_next_month(
