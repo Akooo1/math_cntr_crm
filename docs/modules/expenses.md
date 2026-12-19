@@ -29,6 +29,6 @@ check `is_day_closed`. Both audited (`expenses.expense.create` / `.reverse`).
 
 ## Permissions
 
-expenses.view / .create (Direktor, branch administrator), .shared / .reverse / .profit
+expenses.view (Direktor, branch administrator); .create (Direktor; grantable per person since SPEC §42); .shared / .reverse / .profit
 (Direktor). Screens: `/xarajatlar/` (period and category filters, total), `/xarajatlar/yangi/`,
 `/xarajatlar/<id>/` (cancel form for the Direktor). Sozlamalar → Xarajat turlari.

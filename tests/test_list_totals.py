@@ -235,12 +235,12 @@ class TestExpenses:
 
         rent = Category.objects.get(name="Ijara")
         today = dt.date.today()
-        for amount in (100_000, 250_000):
+        for amount in (100_000, 250_000):  # recorded by the Direktor (SPEC §42)
             services.record(
-                actor=admin_a, branch=branch_a, category=rent, amount=amount, spent_on=today
+                actor=director, branch=branch_a, category=rent, amount=amount, spent_on=today
             )
         old = services.record(
-            actor=admin_a,
+            actor=director,
             branch=branch_a,
             category=rent,
             amount=1_000,

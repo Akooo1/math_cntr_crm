@@ -45,6 +45,7 @@ def index(request):
         "salaries/index.html",
         {
             **data,
+            "branch_rows": selectors.branch_rows(data["sheets"], request.branch_filter),
             "months": selectors.months_for_picker(),
             "totals": listing.totals(
                 len(data["sheets"]), amount=data["grand"].total, amount_label=_("To pay")

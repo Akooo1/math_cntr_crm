@@ -212,6 +212,8 @@ Inside a module:
 | Moved students (report) / rest of the month (after a move) / keep the discount | Boshqa guruhga o'tkazilganlar / Oyning qolgan qismi / Chegirmani saqlash |
 | Books and other charges (payment row, SPEC §35) | Kitoblar va boshqa hisoblar |
 | Course payments / book payments / Kassa sections (SPEC §40) / part of the receipt | Kurs to'lovlari / Kitob to'lovlari / Kassa bo'limlari / chekning bir qismi |
+| Teachers' students (report) / at the start of the month / joined / went away / at the end of the month (SPEC §42) | O'qituvchilarning o'quvchilari / Oy boshida / Qo'shildi / Ketdi / Oy oxirida |
+| By branch (salaries, SPEC §42) / teachers who work in several branches | Filiallar bo'yicha / Bir nechta filialda ishlaydigan o'qituvchilar |
 | Delete the card / mark as a duplicate / the real card / not a duplicate (SPEC §36) | Kartani o'chirish / Takror deb belgilash / Asl karta / Takror emas |
 
 Add new terms here before using them in the UI.

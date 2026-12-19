@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 17:11+0500\n"
+"POT-Creation-Date: 2026-12-19 11:45+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -2438,9 +2438,6 @@ msgstr "Bekor qiladi"
 msgid "See expenses"
 msgstr "Xarajatlarni ko'rish"
 
-msgid "Record expenses"
-msgstr "Xarajat kiritish"
-
 msgid "Record center-wide expenses"
 msgstr "Butun markaz xarajatlarini kiritish"
 
@@ -2449,6 +2446,9 @@ msgstr "Xarajatlarni bekor qilish"
 
 msgid "See branch profit"
 msgstr "Filial foydasini ko'rish"
+
+msgid "Record expenses"
+msgstr "Xarajat kiritish"
 
 msgid "Branch profit"
 msgstr "Filial foydasi"
@@ -2902,6 +2902,13 @@ msgstr "Bu oy uchun beriladigan summa yo'q."
 msgid "This payout is already cancelled."
 msgstr "Bu to'lov allaqachon bekor qilingan."
 
+#, python-format
+msgid "Paid by students: %(p)s · share %(s)s"
+msgstr "O'quvchilar to'lagan: %(p)s · ulush %(s)s"
+
+msgid "Corrections"
+msgstr "Tuzatishlar"
+
 msgid "Being calculated"
 msgstr "Hisoblanmoqda"
 
@@ -2910,11 +2917,10 @@ msgstr "Avval oldingi oylarni yoping"
 
 msgid ""
 "Salaries are for the whole center: one sheet per person, for all branches. "
-"Each branch's salary cost is in the Branch profit report."
+"This branch's part of each teacher's salary is under the table."
 msgstr ""
-"Maosh butun markaz bo'yicha hisoblanadi: har bir xodimga barcha filiallar "
-"uchun bitta varaqa. Har bir filialning maosh xarajati \"Filial foydasi\" "
-"hisobotida."
+"Maosh butun markaz uchun: har bir xodimga bitta varaqa, barcha filiallar "
+"bo'yicha. Har bir o'qituvchi maoshining shu filialdagi qismi jadval ostida."
 
 msgid "Teachers' share"
 msgstr "O'qituvchilar ulushi"
@@ -2964,9 +2970,6 @@ msgstr "Berildi: %(d)s"
 msgid "No teachers yet."
 msgstr "Hali o'qituvchilar yo'q."
 
-msgid "Corrections"
-msgstr "Tuzatishlar"
-
 msgid "Bonuses"
 msgstr "Mukofotlar"
 
@@ -2975,6 +2978,23 @@ msgstr "Ushlab qolishlar"
 
 msgid "Not yet"
 msgstr "Hali berilmagan"
+
+msgid "Teachers' salaries in this branch"
+msgstr "O'qituvchilarning shu filialdagi maoshi"
+
+msgid "Teachers who work in several branches"
+msgstr "Bir nechta filialda ishlaydigan o'qituvchilar"
+
+msgid ""
+"Students' payments and the share they give, by the branch of the group. "
+"Bonuses, deductions and fixed salaries belong to the person, not to a branch."
+msgstr ""
+"O'quvchilar to'lovlari va ulardan tushadigan ulush guruhning filiali "
+"bo'yicha. Mukofot, ushlab qolish va belgilangan maosh filialga emas, xodimga "
+"tegishli."
+
+msgid "No students' payments in this branch this month."
+msgstr "Bu oyda shu filialda o'quvchilar to'lovi yo'q."
 
 msgid "No salary months yet."
 msgstr "Hali maosh oylari yo'q."
@@ -3021,6 +3041,13 @@ msgstr "%(d)s kuni %(a)s berildi"
 
 msgid "Preliminary: the month is not closed yet."
 msgstr "Taxminiy: oy hali yopilmagan."
+
+msgid ""
+"Bonuses, deductions and a fixed salary belong to the person, not to a "
+"branch, so they are only in the total above."
+msgstr ""
+"Mukofot, ushlab qolish va belgilangan maosh filialga emas, xodimga tegishli, "
+"shuning uchun ular faqat yuqoridagi jamida."
 
 msgid "Cancel this advance? The money goes back into today's Kassa."
 msgstr "Avans bekor qilinsinmi? Pul bugungi kassaga qaytadi."
@@ -4247,6 +4274,16 @@ msgstr "O'quvchilar nega ketadi"
 msgid "Students who left a group, by reason."
 msgstr "Guruhdan chiqqan o'quvchilar, sabablar bo'yicha."
 
+msgid "Teachers' students"
+msgstr "O'qituvchilarning o'quvchilari"
+
+msgid ""
+"Per teacher and month: students at the start, how many came, how many left, "
+"and at the end."
+msgstr ""
+"Har bir o'qituvchi va oy bo'yicha: oy boshida nechta o'quvchi bor edi, "
+"nechtasi qo'shildi, nechtasi ketdi va oy oxirida nechta qoldi."
+
 msgid "Groups created"
 msgstr "Yaratilgan guruhlar"
 
@@ -4286,6 +4323,29 @@ msgid ""
 msgstr ""
 "Davr ichida guruhdan chiqqan o'quvchilar (ikki guruhdan chiqqan o'quvchi "
 "ikki marta sanaladi)."
+
+msgid "At the start of the month"
+msgstr "Oy boshida"
+
+msgid "Joined"
+msgstr "Qo'shildi"
+
+msgid "Went away"
+msgstr "Ketdi"
+
+msgid "At the end of the month"
+msgstr "Oy oxirida"
+
+msgid ""
+"Students in the teacher's groups. A student moved between two groups of the "
+"same teacher is no change; moved to another teacher, they leave one and come "
+"to the other. Frozen students still count. For the current month, \"at the "
+"end\" is today."
+msgstr ""
+"O'qituvchi guruhlaridagi o'quvchilar. Bir o'qituvchining ikki guruhi orasida "
+"o'tkazilgan o'quvchi o'zgarish hisoblanmaydi; boshqa o'qituvchiga "
+"o'tkazilsa, biridan ketadi va boshqasiga qo'shiladi. Muzlatilgan o'quvchilar "
+"ham hisoblanadi. Joriy oy uchun \"oy oxirida\" bugungi holat."
 
 msgid "Attendance for this lesson can no longer be changed."
 msgstr "Bu dars davomatini endi o'zgartirib bo'lmaydi."

@@ -1,0 +1,30 @@
+{% comment %}Salaries by branch (SPEC §42). rows: [{teacher?, branch, totals}]; show_teacher: name column.{% endcomment %}
+<ul class="divide-y divide-slate-100 text-sm md:hidden">
+  {% for r in rows %}
+    <li class="py-2">
+      <p class="flex justify-between gap-2 font-medium"><span class="min-w-0">{% if show_teacher %}{{ r.teacher.full_name }} · {% endif %}{{ r.branch.name }}</span><span class="shrink-0 tabular-nums">{{ r.totals.total|som }}</span></p>
+      <p class="text-muted">{% blocktranslate with p=r.totals.paid|som s=r.totals.share|som %}Paid by students: {{ p }} · share {{ s }}{% endblocktranslate %}{% if r.totals.corrections %} · {% translate "Corrections" %} {{ r.totals.corrections|som }}{% endif %}</p>
+    </li>
+  {% endfor %}
+</ul>
+<div class="table-scroll hidden md:block">
+  <table class="min-w-full">
+    <thead><tr>
+      {% if show_teacher %}<th class="table-head">{% translate "Employee" %}</th>{% endif %}
+      <th class="table-head">{% translate "Branch" %}</th><th class="table-head text-right">{% translate "Money paid" %}</th>
+      <th class="table-head text-right">{% translate "Share" %}</th><th class="table-head text-right">{% translate "Corrections" %}</th><th class="table-head text-right">{% translate "Total" %}</th>
+    </tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for r in rows %}
+        <tr class="hover:bg-surface-2">
+          {% if show_teacher %}<td class="table-cell font-medium">{{ r.teacher.full_name }}</td>{% endif %}
+          <td class="table-cell">{{ r.branch.name }}</td>
+          <td class="table-cell text-right tabular-nums">{{ r.totals.paid|som }}</td>
+          <td class="table-cell text-right tabular-nums">{{ r.totals.share|som }}</td>
+          <td class="table-cell text-right tabular-nums">{{ r.totals.corrections|som }}</td>
+          <td class="table-cell text-right font-semibold tabular-nums">{{ r.totals.total|som }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

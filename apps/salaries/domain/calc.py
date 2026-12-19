@@ -118,6 +118,16 @@ def fixed_on(rows: list[PayRow], month: dt.date) -> int:
     return 0 if best is None else best.amount
 
 
+def by_branch(lines: list, branch_of: dict[int, int]) -> dict[int, Totals]:
+    """A teacher's students' payments, share and corrections per branch (SPEC §42): each line
+    belongs to the branch of its group. Bonuses, deductions and a fixed salary are the
+    person's, not a branch's, so they are not here."""
+    out: dict[int, list] = {}
+    for line in lines:
+        out.setdefault(branch_of[line.group_id], []).append(line)
+    return {b: totals(mine, []) for b, mine in out.items()}
+
+
 def totals(lines: list, adjustments: list[tuple[str, int]], fixed: int = 0) -> Totals:
     """`lines` need .kind/.base/.amount; adjustments are (kind, signed amount)."""
     t = Totals(fixed=fixed)

@@ -17,6 +17,7 @@ from apps.core.datemath import add_months, month_start
 from apps.core.permissions import has_perm, require_perm
 from apps.core.roles import Role
 from apps.core.system_settings import get_setting
+from apps.settings.models import Branch
 from apps.students.models import Group, Student
 
 from .domain import calc
@@ -222,6 +223,8 @@ class Sheet:
     payout: Payout | None = None
     rate: str = ""
     advances: list = field(default_factory=list)  # Advance rows still in force
+    # Per branch (SPEC §42): [{"branch", "totals"}], by branch name; empty without lines.
+    branches: list = field(default_factory=list)
 
     @property
     def payable(self) -> bool:
@@ -293,6 +296,8 @@ def sheets_for(month: dt.date, teacher_ids: set[int] | None = None) -> list[Shee
     else:
         ids |= set(teachers().filter(is_active=True).values_list("pk", flat=True))
     people = get_user_model().objects.in_bulk(ids)
+    branch_of = dict(Group.objects.values_list("id", "branch_id"))
+    branch_rows = Branch.objects.in_bulk()
     sheets = []
     for tid in ids:
         mine, adj = by_teacher.get(tid, []), adj_by_teacher.get(tid, [])
@@ -309,6 +314,13 @@ def sheets_for(month: dt.date, teacher_ids: set[int] | None = None) -> list[Shee
                 totals=totals,
                 payout=payouts.get(tid),
                 advances=given,
+                branches=sorted(
+                    (
+                        {"branch": branch_rows[b], "totals": t}
+                        for b, t in calc.by_branch(mine, branch_of).items()
+                    ),
+                    key=lambda r: r["branch"].name,
+                ),
             )
         )
     sheets.sort(key=lambda s: s.teacher.full_name)
@@ -331,6 +343,21 @@ def month_overview(user, month: dt.date) -> dict:
         "paid_out": sum(s.payout.amount for s in sheets if s.payout),
         "can_close": month_state(month) == OPEN and month <= month_start(dates.today()),
     }
+
+
+def branch_rows(sheets: list[Sheet], branch_id: int | None) -> list[dict]:
+    """Salaries by branch on the overview (SPEC §42): with a branch picked in the top bar,
+    every teacher's part in that branch; otherwise each part of the teachers who work in
+    more than one branch."""
+    out = []
+    for s in sheets:
+        parts = s.branches
+        if branch_id:
+            parts = [r for r in parts if r["branch"].pk == branch_id]
+        elif len(parts) < 2:
+            continue
+        out += [{"teacher": s.teacher, **r} for r in parts]
+    return out
 
 
 def sheet(user, teacher_id: int, month: dt.date) -> Sheet:

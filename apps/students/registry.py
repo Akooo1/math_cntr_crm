@@ -195,6 +195,20 @@ def _register_reports():
             group=_("Students"),
         )
     )
+    register_report(
+        ReportDef(
+            "oqituvchi-oquvchilari",
+            _("Teachers' students"),
+            _(
+                "Per teacher and month: students at the start, how many came, how many left, "
+                "and at the end."
+            ),
+            "reports.view",
+            selectors.teacher_flow_report,
+            order=56,
+            group=_("Students"),
+        )
+    )
 
 
 _register_reports()

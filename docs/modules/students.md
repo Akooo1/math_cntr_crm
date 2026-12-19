@@ -16,6 +16,11 @@
 - The Excel import validates the whole file, reports errors per row in Uzbek, and commits
   everything in one transaction or nothing.
 
+## Reports
+`ketish-sabablari` (why students leave) and `oqituvchi-oquvchilari` (teachers' students:
+at the start of the month, joined, went away, at the end; SPEC §42, rule in
+`domain/flow.py`). Both need `reports.view`.
+
 ## Permissions
 | Code | Roles |
 |---|---|

@@ -700,8 +700,8 @@ def _first_expense_category():
 
 
 def expenses_cases(o) -> dict[str, list[Case]]:
-    """Expenses: Direktor and branch administrators (own branch; center-wide ones only the
-    Direktor); cancelling is Direktor only."""
+    """Expenses: Direktor and branch administrators see them (own branch; center-wide ones
+    only the Direktor); recording (SPEC §42) and cancelling are Direktor only."""
     from apps.accounts.models import User
     from apps.expenses import services as expenses
     from apps.expenses.models import Category
@@ -730,8 +730,8 @@ def expenses_cases(o) -> dict[str, list[Case]]:
             Case("/xarajatlar/?dan=01.01.2026&gacha=31.12.2026&joy=markaz", expect=staff),
         ],
         "expenses:create": [
-            Case("/xarajatlar/yangi/", expect=staff),
-            Case("/xarajatlar/yangi/", "post", expect({D: 302, A: 302}), data),
+            Case("/xarajatlar/yangi/", expect=expect({D: 200})),
+            Case("/xarajatlar/yangi/", "post", expect({D: 302}), data),
         ],
         "expenses:detail": [
             Case(f"/xarajatlar/{ea.pk}/", expect=staff),

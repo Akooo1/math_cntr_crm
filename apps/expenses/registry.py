@@ -13,12 +13,14 @@ D, A = Role.DIRECTOR, Role.BRANCH_ADMIN
 
 for code, label, roles in (
     ("expenses.view", _("See expenses"), {D, A}),
-    ("expenses.create", _("Record expenses"), {D, A}),
     ("expenses.shared", _("Record center-wide expenses"), {D}),
     ("expenses.reverse", _("Cancel expenses"), {D}),
     ("expenses.profit", _("See branch profit"), {D}),
 ):
     register_permission(code, label, roles)
+# Owner's request (SPEC §42): branch administrators no longer record expenses. The Direktor
+# may still give the right to one person in Sozlamalar -> Foydalanuvchilar.
+register_permission("expenses.create", _("Record expenses"), {D}, grantable=True)
 
 registry.add_nav(
     NavItem(

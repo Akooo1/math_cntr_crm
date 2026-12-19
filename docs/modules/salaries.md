@@ -24,6 +24,11 @@ PostgreSQL advisory lock.
 | `/maoshim/` (`?oy=`) | O'qituvchi: own months and sheets |
 | `/sozlamalar/stavkalar/` | Direktor: teacher rates with history |
 
+## By branch (SPEC §42)
+`calc.by_branch(lines, branch_of)` splits a sheet's lines by the branch of their group
+(`Sheet.branches`); `selectors.branch_rows(sheets, branch_id)` feeds the overview block.
+Bonuses, deductions and fixed salaries are not split.
+
 ## Permissions
 | Code | Roles |
 |---|---|

@@ -295,6 +295,65 @@ def leave_reasons_report(user, p):
     )
 
 
+def teacher_flow_report(user, p):
+    """Report "Teachers' students" (SPEC §42): per teacher, branch and month in the period,
+    how many students the month started with, how many came, how many left and how many it
+    ended with. Days after today are not counted yet."""
+    from collections import defaultdict
+
+    from django.utils.translation import gettext as _
+
+    from apps.core.datemath import add_months, month_start
+    from apps.core.reports import Col, Result
+
+    from .domain.flow import flow
+
+    require_perm(user, "students.view")
+    last_day = min(p.date_to, dates.today())
+    enrollments = Enrollment.objects.filter(
+        start_date__lte=last_day, student__duplicate_of__isnull=True
+    ).filter(Q(end_date__isnull=True) | Q(end_date__gte=p.date_from - dt.timedelta(days=1)))
+    enrollments = scope_by_branch(enrollments, user, field="group__branch")
+    if p.branch_id:
+        enrollments = enrollments.filter(group__branch_id=p.branch_id)
+    stays = defaultdict(lambda: defaultdict(list))  # (teacher, branch) -> student -> intervals
+    names = {}
+    for e in enrollments.select_related("group__teacher", "group__branch"):
+        key = (e.group.teacher_id, e.group.branch_id)
+        names[key] = (e.group.teacher.full_name, e.group.branch.name)
+        stays[key][e.student_id].append((e.start_date, e.end_date))
+    rows, sums = [], [0, 0, 0, 0]
+    for key in sorted(stays, key=lambda k: names[k]):
+        month = month_start(p.date_from)
+        while month <= last_day:
+            first = max(month, p.date_from)
+            last = min(add_months(month, 1) - dt.timedelta(days=1), last_day)
+            f = flow(list(stays[key].values()), first, last)
+            if f.at_start or f.added or f.left or f.at_end:
+                rows.append([*names[key], month, f.at_start, f.added, f.left, f.at_end])
+                sums[1] += f.added
+                sums[2] += f.left
+            month = add_months(month, 1)
+    return Result(
+        columns=[
+            Col(_("Teacher")),
+            Col(_("Branch")),
+            Col(_("Month"), "month"),
+            Col(_("At the start of the month"), "int"),
+            Col(_("Joined"), "int"),
+            Col(_("Went away"), "int"),
+            Col(_("At the end of the month"), "int"),
+        ],
+        rows=rows,
+        totals=[_("Total"), "", "", "", sums[1], sums[2], ""],
+        note=_(
+            "Students in the teacher's groups. A student moved between two groups of the same "
+            "teacher is no change; moved to another teacher, they leave one and come to the "
+            'other. Frozen students still count. For the current month, "at the end" is today.'
+        ),
+    )
+
+
 # --- Already registered? (docs/SPEC.md §24) -------------------------------------------------
 
 

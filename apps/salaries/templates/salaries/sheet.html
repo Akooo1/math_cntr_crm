@@ -31,6 +31,14 @@
     {% endif %}
   </div>
 
+  {% if sheet.branches|length > 1 %}
+    <section class="card mb-4 p-4">
+      <h2 class="font-semibold">{% translate "By branch" %}</h2>
+      {% include "salaries/_branches.html" with rows=sheet.branches show_teacher=False %}
+      {% if sheet.totals.bonuses or sheet.totals.deductions or sheet.totals.fixed %}<p class="mt-2 text-sm text-muted">{% translate "Bonuses, deductions and a fixed salary belong to the person, not to a branch, so they are only in the total above." %}</p>{% endif %}
+    </section>
+  {% endif %}
+
   {% if sheet.advances %}
     <section class="card mb-4 p-4">
       <h2 class="font-semibold">{% translate "Salary advances" %}</h2>

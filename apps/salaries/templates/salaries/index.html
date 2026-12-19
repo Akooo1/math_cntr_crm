@@ -8,7 +8,7 @@
 {% endblock %}
 {% block content %}
   <div class="mb-4 flex flex-wrap items-center gap-3">{% include "salaries/_month_picker.html" %}{% include "salaries/_state.html" %}</div>
-  {% if request.branch_filter %}<p class="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">{% icon "info" "w-4 h-4 inline" %} {% translate "Salaries are for the whole center: one sheet per person, for all branches. Each branch's salary cost is in the Branch profit report." %}</p>{% endif %}
+  {% if request.branch_filter %}<p class="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">{% icon "info" "w-4 h-4 inline" %} {% translate "Salaries are for the whole center: one sheet per person, for all branches. This branch's part of each teacher's salary is under the table." %}</p>{% endif %}
 
   <div class="card mb-4 grid grid-cols-2 gap-x-3 gap-y-4 p-4 md:grid-cols-4">
     <div class="min-w-0"><p class="text-sm text-slate-500">{% translate "Money paid" %}</p><p class="text-lg font-semibold tabular-nums sm:text-xl">{{ grand.paid|som }}</p></div>
@@ -67,5 +67,14 @@
       <tfoot><tr class="table-foot"><td class="table-cell">{% translate "Total" %}</td><td class="table-cell text-right tabular-nums">{{ grand.paid|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.share|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.corrections|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.fixed|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.bonuses|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.deductions|som }}</td><td class="table-cell text-right tabular-nums">{{ grand.total|som }}</td><td class="table-cell"></td></tr></tfoot>
     </table>
   </div>
+  {% endif %}
+  {% if branch_rows or request.branch_filter %}
+    <section class="card mt-4 p-4">
+      <h2 class="font-semibold">{% if request.branch_filter %}{% translate "Teachers' salaries in this branch" %}{% else %}{% translate "Teachers who work in several branches" %}{% endif %}</h2>
+      {% if branch_rows %}
+        {% include "salaries/_branches.html" with rows=branch_rows show_teacher=True %}
+        <p class="mt-2 text-sm text-muted">{% translate "Students' payments and the share they give, by the branch of the group. Bonuses, deductions and fixed salaries belong to the person, not to a branch." %}</p>
+      {% else %}<p class="mt-2 text-sm text-muted">{% translate "No students' payments in this branch this month." %}</p>{% endif %}
+    </section>
   {% endif %}
 {% endblock %}

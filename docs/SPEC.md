@@ -2093,3 +2093,34 @@ look is carried over in CSS and one small script. Only the Osmon theme (§37) ch
   tab bar again.
 - No data-model change.
 
+## 42. Expenses by the Direktor, teachers' students, salaries by branch (owner's request)
+
+Owner's requests (19.12.2026):
+
+1. **Branch administrators no longer record expenses.** `expenses.create` is the Direktor's
+   (and the Superadmin's). It is grantable: the Direktor may give it to one person in
+   Sozlamalar → Foydalanuvchilar → Qo'shimcha ruxsatlar. Administrators still see their
+   branch's expenses.
+2. **Report "O'qituvchilarning o'quvchilari"** (Hisobotlar → O'quvchilar, `reports.view`):
+   one row per teacher, branch and month of the period: **Oy boshida** (students with the
+   teacher on the day before the month), **Qo'shildi**, **Ketdi**, **Oy oxirida** (on the
+   month's last day, or today for the current month). Oy boshida + Qo'shildi − Ketdi = Oy
+   oxirida, and a month's "Oy oxirida" is the next month's "Oy boshida".
+   - A student is with the teacher while an enrollment in one of the teacher's groups covers
+     the day. A student who joins on the 1st is "Qo'shildi", not "Oy boshida".
+   - A move between two groups of the same teacher is no change; a move to another teacher's
+     group is "Ketdi" for one and "Qo'shildi" for the other. Frozen students still count.
+     Duplicate cards (§36) don't count.
+   - The teacher is the group's current teacher (groups keep no history of teacher changes).
+   - Pure rule: `students.domain.flow`; report: `students.selectors.teacher_flow_report`.
+3. **Teachers' salaries by branch.** The salary sheet of a teacher with groups in several
+   branches has a "Filiallar bo'yicha" block: students' payments, share and corrections per
+   branch (the branch of each line's group). The Maosh overview lists, below the table, the
+   teachers who work in several branches with each branch's part; with a branch picked in
+   the top bar it lists every teacher's part in that branch. Bonuses, deductions and fixed
+   salaries belong to the person, not to a branch, so they are only in the person's total.
+   Display only: the salary rules, closing and paying out are unchanged
+   (`salaries.domain.calc.by_branch`).
+
+No data-model change.
+

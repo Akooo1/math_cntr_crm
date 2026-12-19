@@ -33,6 +33,21 @@ def rent():
     return Category.objects.get(name="Ijara")
 
 
+@pytest.fixture(autouse=True)
+def admin_may_record(admin_a, director):
+    """Branch administrators no longer record expenses by role (SPEC §42); the Direktor
+    gave this one the right, so the branch rules below are still tested on an admin."""
+    from apps.settings.models import UserPermissionGrant
+
+    UserPermissionGrant.objects.create(user=admin_a, code="expenses.create", granted_by=director)
+
+
+def test_a_branch_admin_without_the_right_cannot_record(clock, branch_b):
+    admin_b = UserFactory(role=Role.BRANCH_ADMIN, branches=[branch_b])
+    with pytest.raises(PermissionDenied):
+        spend(admin_b, branch_b, 1000)
+
+
 def spend(actor, branch, amount, *, cash=None, day=TODAY):
     return services.record(
         actor=actor, branch=branch, category=rent(), amount=amount, spent_on=day, method=cash
