@@ -26,8 +26,13 @@ jobs:
         with:
           version: "0.11.32"
       # pg_dump must be at least as new as the server (postgres:17 above) for the backup
-      # tests; the runner's own client is 16. The server image installs 18 (Dockerfile).
-      - run: sudo apt-get update && sudo apt-get install -y gettext postgresql-client-17
+      # tests; the runner's own client is 16. Same source and client as the server image
+      # (Dockerfile): the official PostgreSQL repository, client 18.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
       - run: pg_dump --version
       - run: uv sync --frozen --python 3.12
       - name: Lint
