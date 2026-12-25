@@ -33,7 +33,10 @@ jobs:
           sudo apt-get install -y gettext postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql-client-18
-      - run: pg_dump --version
+          # Both pg_dump and pg_restore from 18 (the runner's pg_wrapper would pick 16 for
+          # pg_restore, which can't read an 18 dump).
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+      - run: pg_dump --version && pg_restore --version
       - run: uv sync --frozen --python 3.12
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
