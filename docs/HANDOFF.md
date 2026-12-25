@@ -61,6 +61,10 @@ Noted decisions:
    Only Django's own tables (auth_permission, django_content_type, django_migrations) may
    change. Drop the database and the worktree after.
 3. `git push origin HEAD:main` only as a fast-forward.
+4. After every push, check that GitHub CI is green
+   (`gh api "repos/Akooo1/math_cntr_crm/actions/runs?head_sha=<sha>"`). CI was red from
+   25.11 to 25.12.2026 unnoticed: the runner's pg_dump was older than the database. CI now
+   installs the PostgreSQL 18 client tools, as the server image does.
 
 ## Environment notes (cloud sessions)
 
