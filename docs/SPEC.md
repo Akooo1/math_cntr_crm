@@ -2147,3 +2147,20 @@ income. "Kassadagi pul" did go down, but the cancellation was listed under "Chiq
   only; the allocation cache is unchanged).
 - Hook: `CashLine.cancels` (sources mark their cancellation lines). No data-model change.
 
+## 44. A student's full attendance, by month (owner's request)
+
+Owner's report (21.12.2026): the student card showed only part of the attendance (the latest
+20 marks), and the owner needs all of it by month to check payments. Owner's choice: the
+simplest option (a full list), not a monthly calendar with charges.
+
+- The card still shows the latest 20 marks. When there are more, a **"Hammasini ko'rsatish"**
+  link opens `/oquvchilar/<id>/davomat/`: every mark, newest first, under month headings, each
+  with that month's Keldi / Kelmadi counts.
+- Same access as the card (`students.view`, out of scope 404). A teacher sees only the marks of
+  their own groups, on the card and on the page (before, the card cut to 20 first and then
+  dropped other teachers' marks, so a teacher could see fewer than 20).
+- Only marked lessons are listed; lessons nobody marked are not shown.
+- The monthly fee is not computed from attendance (§6): it follows the lessons scheduled while
+  the student is in the group, minus freezes and cancelled lessons. This page is for checking.
+- No data-model change.
+

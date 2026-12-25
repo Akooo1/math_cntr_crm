@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: matematika-markazi\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 11:45+0500\n"
+"POT-Creation-Date: 2026-12-25 11:12+0500\n"
 "PO-Revision-Date: 2026-11-22 14:00+0500\n"
 "Last-Translator: Matematika Markazi\n"
 "Language-Team: Uzbek\n"
@@ -4640,6 +4640,9 @@ msgstr "Faylni tuzatib, qayta yuklang. Hech narsa saqlanmadi."
 msgid "Row %(n)s"
 msgstr "%(n)s-qator"
 
+msgid "No attendance marks yet."
+msgstr "Hali davomat belgilanmagan."
+
 msgid "Change branch"
 msgstr "Filialni o'zgartirish"
 
@@ -4699,9 +4702,6 @@ msgstr "Guruhdan chiqish"
 
 msgid "Not enrolled in any group yet."
 msgstr "Hali hech qaysi guruhga qo'shilmagan."
-
-msgid "No attendance marks yet."
-msgstr "Hali davomat belgilanmagan."
 
 msgid ""
 "The copy disappears from lists, search and the payment screen; its history "

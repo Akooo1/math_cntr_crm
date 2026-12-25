@@ -71,6 +71,7 @@
             <li class="flex justify-between py-2"><span>{{ a.lesson.date|sana }} · {{ a.lesson.group.name }}</span><span class="badge {% if a.status == 'present' %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %}">{{ a.get_status_display }}</span></li>
           {% empty %}<li class="py-2 text-slate-500">{% translate "No attendance marks yet." %}</li>{% endfor %}
         </ul>
+        {% if attendance_more %}<a class="link mt-3 inline-flex items-center gap-1 text-sm" href="{% url 'students:attendance_all' student.pk %}">{% translate "Show all" %}{% icon "chevron-right" "w-4 h-4" %}</a>{% endif %}
       </section>
     </div>
   </div>

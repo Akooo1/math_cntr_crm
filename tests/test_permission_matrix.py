@@ -125,6 +125,14 @@ def students_cases(o) -> dict[str, list[Case]]:
                 view_all,
                 expect({D: 200, A: 404, M: 404, T: 404}),
             ),
+            # SPEC §44: every attendance mark, as the card (a teacher: own groups' marks).
+            two(
+                "students:attendance_all",
+                "/oquvchilar/{}/davomat/",
+                "student",
+                view_all,
+                expect({D: 200, A: 404, M: 404, T: 404}),
+            ),
             two("students:edit", "/oquvchilar/{}/tahrirlash/", "student", manage, manage_other),
             # SPEC §36: the Direktor's (a missing right is 403 before the branch is looked at).
             two(

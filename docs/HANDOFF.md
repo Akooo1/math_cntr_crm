@@ -3,15 +3,17 @@
 Keep this file short and current: update it at the end of every round of changes.
 Rules and conventions live in `CLAUDE.md`; every business decision lives in `docs/SPEC.md`.
 
-## State (20.12.2026)
+## State (21.12.2026)
 
 - **Live site**: Railway, deploys from `main` (services web / worker / bot, one Postgres with
   REAL data). `main` = SPEC §1–§43; §42–§43 released 20.12.2026 (no database change).
 - 05.12.2026: the first §33–§34 deploy stopped at the backup before migrating (new code read
   a table the migration hadn't made; nothing changed in the database). Fixed in the next
   commit (`core.permissions.has_perm` decides owner-only rights first) and released.
-- The last work branch was `claude/loving-maxwell-zpttv5` (now equal to `main`). New sessions
-  get their own branch name: start it from `main`.
+- Work branch `claude/loving-maxwell-zpttv5`, **not on `main`**: SPEC §44 (a student's full
+  attendance by month, "Hammasini ko'rsatish" on the card; no database change).
+- Open question for the owner: should Direktors add staff again (limited / full / as now)?
+  Managing users is owner-only (§33), so only the Superadmin can today. No code written.
 - How we work (owner, 19.12.2026): when the owner reports a problem, first find out what is
   really happening and say so. If the system is right, say it plainly and change nothing;
   separate real bugs from "could be shown differently", and don't mark a change as

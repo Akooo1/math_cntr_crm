@@ -198,6 +198,28 @@ def branch_for(user, student: Student):
 # --- Lessons and attendance -----------------------------------------------------------
 
 
+def student_attendance(user, student):
+    """One student's attendance marks, newest first (SPEC §44). A teacher sees only the marks
+    of their own groups; the caller has already checked that the user may see the student."""
+    from .models import Attendance
+
+    marks = Attendance.objects.filter(student=student).select_related("lesson__group")
+    if user.role == Role.TEACHER:
+        marks = marks.filter(lesson__group__teacher=user)
+    return marks.order_by("-lesson__date", "-lesson__start_time", "-id")
+
+
+def attendance_by_month(marks) -> list[dict]:
+    """Marks grouped under their month, newest month first, with each month's counts."""
+    months: dict[dt.date, dict] = {}
+    for a in marks:
+        key = a.lesson.date.replace(day=1)
+        m = months.setdefault(key, {"month": key, "marks": [], "present": 0, "absent": 0})
+        m["marks"].append(a)
+        m["present" if a.status == "present" else "absent"] += 1
+    return list(months.values())
+
+
 def lessons_for(user, branch_filter=None):
     groups = groups_for(user, branch_filter)
     return Lesson.objects.filter(group__in=groups.values("pk")).select_related(

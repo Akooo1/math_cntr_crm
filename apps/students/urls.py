@@ -9,6 +9,7 @@ urlpatterns = [
     path("oquvchilar/yangi/", views.student_create, name="create"),
     path("oquvchilar/dublikat/", views.duplicate_check, name="duplicate_check"),
     path("oquvchilar/<int:pk>/", views.student_detail, name="detail"),
+    path("oquvchilar/<int:pk>/davomat/", views.student_attendance, name="attendance_all"),
     path("oquvchilar/<int:pk>/tahrirlash/", views.student_edit, name="edit"),
     path("oquvchilar/<int:pk>/ochirish/", views.student_delete, name="delete"),
     path("oquvchilar/<int:pk>/filial/", views.student_change_branch, name="change_branch"),

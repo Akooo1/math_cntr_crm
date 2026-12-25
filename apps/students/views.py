@@ -33,7 +33,7 @@ from .forms import (
     ScheduleForm,
     StudentForm,
 )
-from .models import Attendance, Enrollment, Group, ImportBatch
+from .models import Enrollment, Group, ImportBatch
 from .services import attendance as attendance_services
 from .services import importing
 
@@ -247,6 +247,21 @@ def student_not_duplicate(request, pk):
     return redirect("students:detail", pk=student.pk)
 
 
+CARD_MARKS = 20  # attendance marks shown on the student card
+
+
+@perm_required("students.view")
+def student_attendance(request, pk):
+    """Every attendance mark of a student, grouped by month (SPEC §44)."""
+    student = selectors.get_student(request.user, pk)
+    months = selectors.attendance_by_month(selectors.student_attendance(request.user, student))
+    return render(
+        request,
+        "students/student_attendance.html",
+        {"student": student, "months": months},
+    )
+
+
 @perm_required("students.view")
 def student_detail(request, pk):
     student = selectors.get_student(request.user, pk)
@@ -259,13 +274,11 @@ def student_detail(request, pk):
     for panel in extensions.profile_panels():
         if has_perm(request.user, panel.permission):
             panels.append({"panel": panel, "ctx": panel.context(request, student)})
-    attendance = (
-        Attendance.objects.filter(student=student)
-        .select_related("lesson", "lesson__group")
-        .order_by("-lesson__date")[:20]
-    )
-    if request.user.role == "teacher":
-        attendance = [a for a in attendance if a.lesson.group.teacher_id == request.user.pk]
+    # The latest marks on the card; all of them, by month, on their own page (SPEC §44).
+    marks = selectors.student_attendance(request.user, student)
+    attendance = list(marks[: CARD_MARKS + 1])
+    attendance_more = len(attendance) > CARD_MARKS
+    attendance = attendance[:CARD_MARKS]
     return render(
         request,
         "students/student_detail.html",
@@ -274,6 +287,7 @@ def student_detail(request, pk):
             "enrollments": enrollments,
             "status": selectors.student_status(student),
             "attendance": attendance,
+            "attendance_more": attendance_more,
             "panels": panels,
             "can_manage": has_perm(request.user, "students.manage") and not student.duplicate_of_id,
             "can_delete": has_perm(request.user, "students.delete"),
